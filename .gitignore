@@ -60,3 +60,4 @@ revdep/
 *.RDataTmp
 /doc/
 /Meta/
+inst/doc

@@ -501,7 +501,7 @@ finitized probabilities are nonnegative and sum to one
     the admissible upper bound.
 
 -   The **lower bound** $\theta_{\min}$ is determined by examining when
-    finitized probabilities comming from the upper bound toward the lower edge of the support first
+    finitized probabilities coming from the upper bound toward the lower edge of the support first
     reach zero. In many PSDs (Poisson, Binomial, Negative Binomial) this
     bound is simply 0, since probabilities remain valid for arbitrarily
     small positive parameters. For the logarithmic distribution,
@@ -1365,7 +1365,7 @@ printFinitizedPoissonDensity(n, val = c(0, 1, 2))
 printFinitizedPoissonDensity(n, latex = TRUE)
 ```
 
-## Validation and Disgnostics
+## Validation and Diagnostics
 
 The following diagnostics assess the internal consistency of the
 finitized Poisson implementation: (i) normalization of the PMF; (ii)
@@ -1581,7 +1581,7 @@ getLogarithmicMFPS(n)
 
 ------------------------------------------------------------------------
 
-## Closed-form dispay - `printFinitizedLogarithmicDensity()`
+## Closed-form display - `printFinitizedLogarithmicDensity()`
 
 Prints a symbolic representation of the finitized logarithmic PMF;
 `latex = TRUE` yields LaTeX‑ready output.
@@ -1801,7 +1801,7 @@ To address this drop in perfomance on macOS,
 small-support CDF ladder whenever the support size
 \[
 K = n + 1 \le K_{max}
-\], wher $K_{max}$ is a constant. In the current implementation we used $K_{max} = 8$.
+\], where $K_{max}$ is a constant. In the current implementation we used $K_{max} = 8$.
 During \texttt{setProbs()}, the normalized PMF is cached for small \(K\);
 \texttt{rvalues()} then builds a short CDF ladder and samples via a fully
 unrolled sequence of comparisons:

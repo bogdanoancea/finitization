@@ -20,5 +20,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Bogdan Oancea \email{bogdan.oancea@gmail.com} (\href{https://orcid.org/0000-0001-6987-5137}{ORCID})
 
+Authors:
+\itemize{
+  \item Bogdan Oancea \email{bogdan.oancea@gmail.com} (\href{https://orcid.org/0000-0001-6987-5137}{ORCID})
+}
+
 }
 \keyword{internal}

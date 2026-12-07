@@ -6,7 +6,7 @@
 #' @param n The finitization order.
 #' @param val The value of the variable for which the probability density function is printed. If NULL, this function computes the
 #' string representation of the pdf for all possible values, i.e. \code{{0 .. n}}.
-#' @param params The parameters of the finitized distribution. \code{params} is a named list containig the parameters needed for a specific distribution:
+#' @param params The parameters of the finitized distribution. \code{params} is a named list containing the parameters needed for a specific distribution:
 #' the name of an item is the name of the parameters, and the value of an item is the value of the corresponding parameter.
 #' @param type The distribution type. It could have one of the values returned by:
 #' \itemize{
