@@ -4,7 +4,7 @@
 \alias{qnegbinom}
 \title{The quantile function for the finitized Negative Binomial distribution.}
 \usage{
-qnegbinom(n, q, k, p, lower.tail = TRUE, log.p = FALSE)
+qnegbinom(n, q, k, p, lower.tail = TRUE, log.p = FALSE, check_mfps = TRUE)
 }
 \arguments{
 \item{n}{The finitization order. An integer > 0.}
@@ -20,6 +20,11 @@ as \eqn{P(X \le x)}; if \code{lower.tail = FALSE}, they represent \eqn{P(X > x)}
 otherwise they are upper-tail probabilities.}
 
 \item{log.p}{Logical; if TRUE, the probabilities in \code{p} are assumed to be on the logarithmic scale.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+the values are computed anyway and only a warning is issued when they do not form a probability distribution.}
 }
 \value{
 A numeric vector of quantiles corresponding to the input probabilities. Each quantile is the smallest integer

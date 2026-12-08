@@ -4,7 +4,15 @@
 \alias{pnegbinom}
 \title{The cumulative distribution function (CDF) for the finitized Negative Binomial distribution.}
 \usage{
-pnegbinom(n, q, k, val = NULL, log.p = FALSE, lower.tail = TRUE)
+pnegbinom(
+  n,
+  q,
+  k,
+  val = NULL,
+  log.p = FALSE,
+  lower.tail = TRUE,
+  check_mfps = TRUE
+)
 }
 \arguments{
 \item{n}{The finitization order. A positive integer (> 0).}
@@ -20,6 +28,11 @@ If \code{NULL} (default), the function returns the full CDF over all possible ou
 
 \item{lower.tail}{Logical; if \code{TRUE} (default), probabilities are computed as \eqn{P(X \le x)};
 if \code{FALSE}, as \eqn{P(X > x)}.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+the values are computed anyway and only a warning is issued when they do not form a probability distribution.}
 }
 \value{
 A \code{data.frame} with two columns:

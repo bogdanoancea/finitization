@@ -22,8 +22,7 @@ FinitizedNegativeBinomialDistribution::FinitizedNegativeBinomialDistribution(int
         m_dprobs[i] = fin_pdf(i);
     }
 
-    // Initialize the alias sampling structure
-    setProbs(m_dprobs);
+	// Sampling tables are built lazily in rvalues()
 
     // Mark the setup as finished
     m_finish = true;

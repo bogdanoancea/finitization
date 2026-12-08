@@ -18,17 +18,17 @@ test_that("getNegativeBinomialMFPS returns expected value for n = 3, k = 4", {
     expect_equal(round(res, 7), expected, info = paste("Expected:", toString(expected), "| Got:", toString(round(res, 7))))
 })
 
-test_that("getNegativeBinomialMFPS returns NULL for non-integer inputs", {
+test_that("getNegativeBinomialMFPS stops with an error for non-integer inputs", {
     inputs <- list(c(2.5, 4), c(3, 3.7))
     for (args in inputs) {
-        expect_null(do.call(getNegativeBinomialMFPS, as.list(args)),
-                    info = paste("Expected NULL for non-integer input:", toString(args)))
+        expect_error(do.call(getNegativeBinomialMFPS, as.list(args)), "must be an integer",
+                    info = paste("Expected an error for non-integer input:", toString(args)))
     }
 })
 
-test_that("getNegativeBinomialMFPS returns NULL when arguments are missing", {
-    expect_null(suppressMessages(getNegativeBinomialMFPS(k = 4)), info = "Expected NULL when 'n' is missing")
-    expect_null(suppressMessages(getNegativeBinomialMFPS(n = 2)), info = "Expected NULL when 'k' is missing")
+test_that("getNegativeBinomialMFPS stops with an error when arguments are missing", {
+    expect_error(getNegativeBinomialMFPS(k = 4), "is missing", info = "Expected an error when 'n' is missing")
+    expect_error(getNegativeBinomialMFPS(n = 2), "is missing", info = "Expected an error when 'k' is missing")
 })
 
 test_that("parameters within MFPS produce valid negative binomial samples", {

@@ -8,6 +8,10 @@
 #'            If \code{NULL}, a data frame containing all possible values (0, 1, ..., n)
 #'            and the corresponding probabilities is returned.
 #' @param log Logical; if TRUE, the (natural) logarithm of the computed probabilities is returned.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return A \code{data.frame} object with two columns: \code{val} containing the values and
 #'         \code{prob} containing the corresponding densities (or their logarithms if \code{log = TRUE}).
@@ -19,41 +23,17 @@
 #'
 #' @include utils.R
 #' @export
-dpois <- function(n, theta, val = NULL, log = FALSE) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(theta)) {
-        message("Argument theta is missing!\n")
-        return(invisible(NULL))
-    }
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkTheta(theta))
-        return(invisible(NULL))
-
-    if (!is.null(val)) {
-        if (!checkVals(n, val))
-            return(invisible(NULL))
-        lim <- val
-    } else {
-        lim <- seq(0, n)
-    }
-
-    d <- c_d(n, lim, list("theta" = theta), getPoissonType())
-    if(any(d < 0) || any(d > 1))
-        warning(paste0("Be sure that you provided parameter ", theta, " inside the maximum feasible parameter space"))
-
-    # Return log probabilities if log = TRUE.
-    if (log) {
-        d <- log(d)
-    }
-
-    df <- data.frame(val = lim, prob = d)
-    return(df)
+dpois <- function(n, theta, val = NULL, log = FALSE, check_mfps = TRUE) {
+    fname <- "dpois"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(theta)) stopMissing("theta", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(theta, "theta", "Poisson", fname, open = FALSE)
+    checkFlag(log, "log", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("Poisson", n, list("theta" = theta), fname)
+    finDensity(spec, val, log, check_mfps)
 }
-
 
 #' The string representation of the probability density function for the finitized Poisson distribution.
 #'
@@ -74,20 +54,16 @@ dpois <- function(n, theta, val = NULL, log = FALSE) {
 #'
 #' @include utils.R
 #' @export
-printFinitizedPoissonDensity <-
-    function(n, val = NULL, latex = FALSE)  {
-        if(missing(n)) {
-            message("Argument n is missing!\n")
-            return(invisible(NULL))
-        }
-        if (!checkIntegerValue(n))
-            return(invisible(NULL))
-        if (!is.null(val) && !checkVals(n, val))
-            return(invisible(NULL))
-
-        r <- printDensity(n, val, NULL, getPoissonType(), latex)
-        return(invisible(r))
-    }
+printFinitizedPoissonDensity <- function(n, val = NULL, latex = FALSE) {
+    fname <- "printFinitizedPoissonDensity"
+    if (missing(n)) stopMissing("n", fname)
+    checkIntegerValue(n, "n", fname)
+    if (!is.null(val))
+        checkVals(n, val, fname)
+    checkFlag(latex, "latex", fname)
+    r <- printDensity(n, val, NULL, getPoissonType(), latex)
+    invisible(r)
+}
 
 #' Maximum feasible parameter space  for the finitized Poisson distribution.
 #'
@@ -104,20 +80,17 @@ printFinitizedPoissonDensity <-
 #' @include utils.R
 #' @export
 getPoissonMFPS <- function(n) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(!checkIntegerValue(n))
-        return(invisible(NULL))
-
-    fg <- function(theta) {
-        "x"
-    }
-    body(fg)[[2]] <-parse(text= MFPS_pdf(n, NULL, getPoissonType()))[[1]]
-    return(findSolutions(fg))
+    fname <- "getPoissonMFPS"
+    if (missing(n)) stopMissing("n", fname)
+    checkIntegerValue(n, "n", fname)
+    cachedMFPS(paste("pois", n, sep = ":"), function() {
+        fg <- function(theta) {
+            "x"
+        }
+        body(fg)[[2]] <- parse(text = MFPS_pdf(n, NULL, getPoissonType()))[[1]]
+        findSolutions(fg)
+    })
 }
-
 
 #' Random values generation  for the finitized Poisson distribution.
 #'
@@ -126,6 +99,10 @@ getPoissonMFPS <- function(n) {
 #' @param n The finitization order. It should be an integer > 1.
 #' @param theta The parameter of the Poisson distribution.
 #' @param no The number of random values to be generated.
+#' @param check_mfps Logical; if \code{TRUE} (default), stop with an informative error (reporting the MFPS
+#'   bounds) when the parameter lies outside the maximum feasible parameter space (MFPS), where some finitized
+#'   probabilities are negative. If \code{FALSE}, negative probabilities are set to 0 and the remaining ones
+#'   renormalized before sampling, with a warning; the draws then do not follow the finitized distribution.
 #'
 #' @return \code{rpois} returns a vector of type \code{\link[base]{integer}} containing random values generated according to the finitized Poisson distribution.
 #' The number of values is given by the parameter \code{no}.
@@ -136,28 +113,17 @@ getPoissonMFPS <- function(n) {
 #'
 #' @include utils.R
 #' @export
-rpois <- function(n, theta, no) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(theta)) {
-        message("Argument theta is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(no)) {
-        message("Argument no is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkTheta(theta))
-        return(invisible(NULL))
-    if (!checkIntegerValue(no))
-        return(invisible(NULL))
-
-        return(rvalues(n, list("theta" = theta), no, getPoissonType()))
+rpois <- function(n, theta, no, check_mfps = TRUE) {
+    fname <- "rpois"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(theta)) stopMissing("theta", fname)
+    if (missing(no)) stopMissing("no", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(theta, "theta", "Poisson", fname, open = FALSE)
+    checkIntegerValue(no, "no", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("Poisson", n, list("theta" = theta), fname)
+    finRandom(spec, no, check_mfps)
 }
 
 #' The cumulative distribution function (CDF) for the finitized Poisson distribution.
@@ -171,6 +137,10 @@ rpois <- function(n, theta, no) {
 #' @param log.p Logical; if \code{TRUE}, returns cumulative probabilities on the log scale.
 #' @param lower.tail Logical; if \code{TRUE} (default), probabilities are calculated as \eqn{P(X \le x)}.
 #'                   If \code{FALSE}, returns upper-tail probabilities \eqn{P(X > x)}.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return
 #' A \code{data.frame} with columns:
@@ -194,45 +164,17 @@ rpois <- function(n, theta, no) {
 #'
 #' @include utils.R
 #' @export
-ppois <- function(n, theta, val = NULL, log.p = FALSE, lower.tail = TRUE) {
-    if(missing(n)) {
-        message("Argument 'n' is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(theta)) {
-        message("Argument 'theta' is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkTheta(theta))
-        return(invisible(NULL))
-
-    # Compute the density for all outcomes 0, 1, ..., n.
-    dens_all <- c_d(n, seq(0, n), list("theta" = theta), getPoissonType())
-    cum_probs <- cumsum(dens_all)
-
-    # If lower.tail is FALSE, convert to upper-tail probabilities: P(X > x) = 1 - P(X <= x).
-    if (!lower.tail) {
-        cum_probs <- 1 - cum_probs
-    }
-
-    if (!is.null(val)) {
-        if (!checkVals(n, val))
-            return(invisible(NULL))
-        # Adjust for R's 1-indexing (outcomes are 0-indexed).
-        cdf_vals <- cum_probs[val + 1]
-        if (log.p)
-            cdf_vals <- log(cdf_vals)
-        df <- data.frame(val = val, cdf = cdf_vals)
-        return(df)
-    } else {
-        df <- data.frame(val = seq(0, n), cdf = cum_probs)
-        if (log.p)
-            df$cdf <- log(df$cdf)
-        return(df)
-    }
+ppois <- function(n, theta, val = NULL, log.p = FALSE, lower.tail = TRUE, check_mfps = TRUE) {
+    fname <- "ppois"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(theta)) stopMissing("theta", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(theta, "theta", "Poisson", fname, open = FALSE)
+    checkFlag(lower.tail, "lower.tail", fname)
+    checkFlag(log.p, "log.p", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("Poisson", n, list("theta" = theta), fname)
+    finCDF(spec, val, lower.tail, log.p, check_mfps)
 }
 
 #' The quantile function for the finitized Poisson distribution.
@@ -246,6 +188,10 @@ ppois <- function(n, theta, val = NULL, log.p = FALSE, lower.tail = TRUE) {
 #'          if \code{lower.tail = FALSE} they are interpreted as \eqn{P(X > x)}.
 #' @param lower.tail Logical; if TRUE (default) the input probabilities are lower-tail probabilities; otherwise, they are upper-tail.
 #' @param log.p Logical; if TRUE the probabilities in \code{p} are assumed to be on the logarithmic scale.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return A numeric vector of quantiles corresponding to the input probabilities. Each quantile is defined as the
 #'         smallest integer \eqn{x} for which the cumulative probability is at least the given probability.
@@ -257,50 +203,17 @@ ppois <- function(n, theta, val = NULL, log.p = FALSE, lower.tail = TRUE) {
 #'
 #' @include utils.R
 #' @export
-qpois <- function(n, theta, p, lower.tail = TRUE, log.p = FALSE) {
-    if(missing(n)) {
-        message("Argument 'n' is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(theta)) {
-        message("Argument 'theta' is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(p)) {
-        message("Argument 'p' is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkTheta(theta))
-        return(invisible(NULL))
-    if (!is.numeric(p))
-        stop("Argument 'p' must be numeric.")
-
-    # Convert log probabilities to the standard scale if needed.
-    if (log.p) {
-        p <- exp(p)
-    }
-
-    # For lower.tail = FALSE, convert upper-tail probabilities to lower-tail equivalents.
-    if (!lower.tail) {
-        p <- 1 - p
-    }
-
-    if (any(p < 0 | p > 1)) {
-        stop("Probabilities in 'p' must be between 0 and 1.")
-    }
-
-    # Compute the density for all outcomes 0, 1, ..., n.
-    supp <- seq(0, n)
-    dens <- c_d(n, supp, list("theta" = theta), getPoissonType())
-    cum_probs <- cumsum(dens)
-
-    # For each probability, find the smallest outcome for which the CDF is at least that probability.
-    quantiles <- sapply(p, function(prob) {
-        ix <- which(cum_probs >= prob)[1]
-        if (is.na(ix)) NA else supp[ix]
-    })
-    return(quantiles)
+qpois <- function(n, theta, p, lower.tail = TRUE, log.p = FALSE, check_mfps = TRUE) {
+    fname <- "qpois"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(theta)) stopMissing("theta", fname)
+    if (missing(p)) stopMissing("p", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(theta, "theta", "Poisson", fname, open = FALSE)
+    checkFlag(lower.tail, "lower.tail", fname)
+    checkFlag(log.p, "log.p", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("Poisson", n, list("theta" = theta), fname)
+    finQuantile(spec, p, lower.tail, log.p, check_mfps, pname = "p")
 }
+

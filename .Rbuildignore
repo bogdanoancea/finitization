@@ -43,3 +43,4 @@
 ^.*\.bak$
 ^doc$
 ^Meta$
+^benchmarks$

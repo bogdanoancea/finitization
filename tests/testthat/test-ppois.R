@@ -55,8 +55,7 @@ test_that("ppois returns logarithmic cumulative probabilities when log.p is TRUE
                  info = "Logarithmic CDF values should equal log of normal probabilities")
 })
 
-test_that("ppois returns NULL for invalid val input", {
-    res <- suppressMessages(ppois(n = 4, theta = 0.5, val = 5, log.p = FALSE, lower.tail = TRUE))
-
-    expect_null(res, info = "Expected NULL for val = 5, which is outside support for n = 4")
+test_that("ppois stops with an error for invalid val input", {
+    expect_error(ppois(n = 4, theta = 0.5, val = 5, log.p = FALSE, lower.tail = TRUE), "'val' must be",
+                 info = "Expected an error for val = 5, which is outside support for n = 4")
 })

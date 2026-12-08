@@ -8,6 +8,10 @@
 #' @param val A vector with the values of the variable for which the probability density is computed. If \code{NULL},
 #'            a data frame containing all possible values, i.e. \code{0 ... n}, and the corresponding probabilities is returned.
 #' @param log Logical; if TRUE, the (natural) logarithm of the computed densities is returned.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return A \code{data.frame} object with two columns: \code{val} containing the values and \code{prob} containing the corresponding densities (or their logarithms if \code{log = TRUE}).
 #'
@@ -18,46 +22,18 @@
 #'
 #' @include utils.R
 #' @export
-dnegbinom <- function(n, q, k, val = NULL, log = FALSE) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(q)) {
-        message("Argument q is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(k)) {
-        message("Argument k is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkNegBinomialQ(q))
-        return(invisible(NULL))
-    if (!checkIntegerValue(k))
-        return(invisible(NULL))
-
-    if (!is.null(val)) {
-        if (!checkVals(n, val))
-            return(invisible(NULL))
-        lim <- val
-    } else {
-        lim <- seq(0, n)
-    }
-
-    d <- c_d(n, lim, list("q" = q, "k" = k), getNegativeBinomialType())
-    if(any(d < 0) || any(d > 1))
-        warning(paste0("Be sure that you provided parameter ", q, " inside the maximum feasible parameter space"))
-
-    # Return log densities if requested.
-    if (log) {
-        d <- log(d)
-    }
-
-    df <- data.frame(val = lim, prob = d)
-    return(df)
+dnegbinom <- function(n, q, k, val = NULL, log = FALSE, check_mfps = TRUE) {
+    fname <- "dnegbinom"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(q)) stopMissing("q", fname)
+    if (missing(k)) stopMissing("k", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(q, "q", "Negative Binomial", fname, open = FALSE)
+    checkIntegerValue(k, "k", fname)
+    checkFlag(log, "log", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("NegativeBinomial", n, list("q" = q, "k" = k), fname)
+    finDensity(spec, val, log, check_mfps)
 }
 
 #' The quantile function for the finitized Negative Binomial distribution.
@@ -73,6 +49,10 @@ dnegbinom <- function(n, q, k, val = NULL, log = FALSE) {
 #' @param lower.tail Logical; if TRUE (default) the input probabilities are lower-tail probabilities,
 #' otherwise they are upper-tail probabilities.
 #' @param log.p Logical; if TRUE, the probabilities in \code{p} are assumed to be on the logarithmic scale.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return A numeric vector of quantiles corresponding to the input probabilities. Each quantile is the smallest integer
 #' for which the cumulative probability is at least the given probability.
@@ -84,66 +64,21 @@ dnegbinom <- function(n, q, k, val = NULL, log = FALSE) {
 #'
 #' @include utils.R
 #' @export
-qnegbinom <- function(n, q, k, p, lower.tail = TRUE, log.p = FALSE) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(q)) {
-        message("Argument q is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(k)) {
-        message("Argument k is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(p)) {
-        message("Argument p is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if(!checkIntegerValue(n))
-        return(invisible(NULL))
-    if(!checkNegBinomialQ(q))
-        return(invisible(NULL))
-    if(!checkIntegerValue(k))
-        return(invisible(NULL))
-    if(!is.numeric(p))
-        stop("Argument 'p' must be numeric.")
-
-    # Convert from log probabilities if necessary.
-    if(log.p) {
-        p <- exp(p)
-    }
-    # Convert upper-tail to lower-tail if needed.
-    if (!lower.tail) {
-        p <- 1 - p
-    }
-
-    if(any(p < 0 | p > 1)) {
-        stop("Probabilities in 'p' must be between 0 and 1.")
-    }
-
-    # Define the finite support: outcomes 0, 1, ..., n.
-    supp <- seq(0, n)
-    # Compute the density over the support.
-    dens <- c_d(n, supp, list("q" = q, "k" = k), getNegativeBinomialType())
-    # Compute the cumulative distribution function (CDF).
-    cdf <- cumsum(dens)
-
-    # For each input probability, if prob equals 1, return the maximum outcome.
-    # Otherwise, find the smallest outcome for which the CDF is at least that probability.
-    quantiles <- sapply(p, function(prob) {
-        if(prob == 1) {
-            return(supp[length(supp)])
-        }
-        ix <- which(cdf >= prob)[1]
-        if(is.na(ix)) NA else supp[ix]
-    })
-
-    return(quantiles)
+qnegbinom <- function(n, q, k, p, lower.tail = TRUE, log.p = FALSE, check_mfps = TRUE) {
+    fname <- "qnegbinom"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(q)) stopMissing("q", fname)
+    if (missing(k)) stopMissing("k", fname)
+    if (missing(p)) stopMissing("p", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(q, "q", "Negative Binomial", fname, open = FALSE)
+    checkIntegerValue(k, "k", fname)
+    checkFlag(lower.tail, "lower.tail", fname)
+    checkFlag(log.p, "log.p", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("NegativeBinomial", n, list("q" = q, "k" = k), fname)
+    finQuantile(spec, p, lower.tail, log.p, check_mfps, pname = "p")
 }
-
 
 #' Maximum feasible parameter space  for the finitized Negative Binomial distribution.
 #'
@@ -162,25 +97,18 @@ qnegbinom <- function(n, q, k, p, lower.tail = TRUE, log.p = FALSE) {
 #' @include utils.R
 #' @export
 getNegativeBinomialMFPS <- function(n, k) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(k)) {
-        message("Argument k is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkIntegerValue(k))
-        return(invisible(NULL))
-
-    fg <- function(q) {
-        "x"
-    }
-    body(fg)[[2]] <- parse(text= MFPS_pdf(n, list("k" = k), getNegativeBinomialType()))[[1]]
-    return(findSolutions(fg))
+    fname <- "getNegativeBinomialMFPS"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(k)) stopMissing("k", fname)
+    checkIntegerValue(n, "n", fname)
+    checkIntegerValue(k, "k", fname)
+    cachedMFPS(paste("negbinom", n, k, sep = ":"), function() {
+        fg <- function(q) {
+            "x"
+        }
+        body(fg)[[2]] <- parse(text = MFPS_pdf(n, list("k" = k), getNegativeBinomialType()))[[1]]
+        findSolutions(fg)
+    })
 }
 
 #' The string representation of the probability density function for the finitized Negative Binomial distribution.
@@ -203,27 +131,18 @@ getNegativeBinomialMFPS <- function(n, k) {
 #'
 #' @include utils.R
 #' @export
-printFinitizedNegativeBinomialDensity <-
-    function(n, k, val = NULL, latex = FALSE)  {
-        if(missing(n)) {
-            message("Argument n is missing!\n")
-            return(invisible(NULL))
-        }
-        if(missing(k)) {
-            message("Argument k is missing!\n")
-            return(invisible(NULL))
-        }
-        if (!checkIntegerValue(n))
-            return(invisible(NULL))
-        if (!checkIntegerValue(k))
-            return(invisible(NULL))
-        if (!is.null(val) && !checkVals(n, val))
-            return(invisible(NULL))
-
-        r <- printDensity(n, val, list("k" = k), getNegativeBinomialType(), latex)
-
-        return(invisible(r))
-    }
+printFinitizedNegativeBinomialDensity <- function(n, k, val = NULL, latex = FALSE) {
+    fname <- "printFinitizedNegativeBinomialDensity"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(k)) stopMissing("k", fname)
+    checkIntegerValue(n, "n", fname)
+    checkIntegerValue(k, "k", fname)
+    if (!is.null(val))
+        checkVals(n, val, fname)
+    checkFlag(latex, "latex", fname)
+    r <- printDensity(n, val, list("k" = k), getNegativeBinomialType(), latex)
+    invisible(r)
+}
 
 #' Random values generation for the finitized Negative Binomial distribution.
 #'
@@ -233,6 +152,10 @@ printFinitizedNegativeBinomialDensity <-
 #' @param q The parameter of the finitized Negative Binomial distribution - the success probability for each trial.\eqn{q \in [0,1]}
 #' @param k The number of failures until the experiment is stopped,\code{k > 0}.
 #' @param no The number of random values to be generated.
+#' @param check_mfps Logical; if \code{TRUE} (default), stop with an informative error (reporting the MFPS
+#'   bounds) when the parameter lies outside the maximum feasible parameter space (MFPS), where some finitized
+#'   probabilities are negative. If \code{FALSE}, negative probabilities are set to 0 and the remaining ones
+#'   renormalized before sampling, with a warning; the draws then do not follow the finitized distribution.
 #'
 #' @return \code{rpois} returns a vector of type \code{\link[base]{integer}} containing random values generated according to the finitized Negative
 #' Binomial distribution. The number of values is given by the parameter \code{no}.
@@ -243,34 +166,19 @@ printFinitizedNegativeBinomialDensity <-
 #'
 #' @include utils.R
 #' @export
-rnegbinom <- function(n, q, k, no) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(q)) {
-        message("Argument q is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(k)) {
-        message("Argument k is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(no)) {
-        message("Argument no is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkNegBinomialQ(q))
-        return(invisible(NULL))
-    if (!checkIntegerValue(k))
-        return(invisible(NULL))
-    if (!checkIntegerValue(no))
-        return(invisible(NULL))
-
-    return(rvalues(n, list("q" = q, "k" = k), no, getNegativeBinomialType()))
+rnegbinom <- function(n, q, k, no, check_mfps = TRUE) {
+    fname <- "rnegbinom"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(q)) stopMissing("q", fname)
+    if (missing(k)) stopMissing("k", fname)
+    if (missing(no)) stopMissing("no", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(q, "q", "Negative Binomial", fname, open = FALSE)
+    checkIntegerValue(k, "k", fname)
+    checkIntegerValue(no, "no", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("NegativeBinomial", n, list("q" = q, "k" = k), fname)
+    finRandom(spec, no, check_mfps)
 }
 
 #' The cumulative distribution function (CDF) for the finitized Negative Binomial distribution.
@@ -285,6 +193,10 @@ rnegbinom <- function(n, q, k, no) {
 #' @param log.p Logical; if \code{TRUE}, returns cumulative probabilities on the log scale.
 #' @param lower.tail Logical; if \code{TRUE} (default), probabilities are computed as \eqn{P(X \le x)};
 #'                   if \code{FALSE}, as \eqn{P(X > x)}.
+#' @param check_mfps Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+#'   parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+#'   informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+#'   the values are computed anyway and only a warning is issued when they do not form a probability distribution.
 #'
 #' @return
 #' A \code{data.frame} with two columns:
@@ -309,50 +221,18 @@ rnegbinom <- function(n, q, k, no) {
 #'
 #' @include utils.R
 #' @export
-pnegbinom <- function(n, q, k, val = NULL, log.p = FALSE, lower.tail = TRUE) {
-    if(missing(n)) {
-        message("Argument n is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(q)) {
-        message("Argument q is missing!\n")
-        return(invisible(NULL))
-    }
-    if(missing(k)) {
-        message("Argument k is missing!\n")
-        return(invisible(NULL))
-    }
-
-    if (!checkIntegerValue(n))
-        return(invisible(NULL))
-    if (!checkNegBinomialQ(q))
-        return(invisible(NULL))
-    if (!checkIntegerValue(k))
-        return(invisible(NULL))
-
-    # Compute the density for all outcomes 0, 1, ..., n.
-    dens_all <- c_d(n, seq(0, n), list("q" = q, "k" = k), getNegativeBinomialType())
-    cum_probs <- cumsum(dens_all)
-
-    # If lower.tail is FALSE, compute the upper-tail probabilities.
-    if (!lower.tail) {
-        cum_probs <- 1 - cum_probs
-    }
-
-    if (!is.null(val)) {
-        if (!checkVals(n, val))
-            return(invisible(NULL))
-        # Adjust for R's 1-indexing (since outcomes start at 0).
-        cdf_vals <- cum_probs[val + 1]
-        if (log.p)
-            cdf_vals <- log(cdf_vals)
-        df <- data.frame(val = val, cdf = cdf_vals)
-        return(df)
-    } else {
-        df <- data.frame(val = seq(0, n), cdf = cum_probs)
-        if (log.p)
-            df$cdf <- log(df$cdf)
-        return(df)
-    }
+pnegbinom <- function(n, q, k, val = NULL, log.p = FALSE, lower.tail = TRUE, check_mfps = TRUE) {
+    fname <- "pnegbinom"
+    if (missing(n)) stopMissing("n", fname)
+    if (missing(q)) stopMissing("q", fname)
+    if (missing(k)) stopMissing("k", fname)
+    checkIntegerValue(n, "n", fname)
+    checkUnitParam(q, "q", "Negative Binomial", fname, open = FALSE)
+    checkIntegerValue(k, "k", fname)
+    checkFlag(lower.tail, "lower.tail", fname)
+    checkFlag(log.p, "log.p", fname)
+    checkFlag(check_mfps, "check_mfps", fname)
+    spec <- finSpec("NegativeBinomial", n, list("q" = q, "k" = k), fname)
+    finCDF(spec, val, lower.tail, log.p, check_mfps)
 }
 

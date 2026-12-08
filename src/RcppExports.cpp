@@ -40,8 +40,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rvalues
-IntegerVector rvalues(int n, Rcpp::List const& params, int no, int dtype);
-RcppExport SEXP _finitization_rvalues(SEXP nSEXP, SEXP paramsSEXP, SEXP noSEXP, SEXP dtypeSEXP) {
+IntegerVector rvalues(int n, Rcpp::List const& params, int no, int dtype, bool allow_negative);
+RcppExport SEXP _finitization_rvalues(SEXP nSEXP, SEXP paramsSEXP, SEXP noSEXP, SEXP dtypeSEXP, SEXP allow_negativeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -49,7 +49,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::List const& >::type params(paramsSEXP);
     Rcpp::traits::input_parameter< int >::type no(noSEXP);
     Rcpp::traits::input_parameter< int >::type dtype(dtypeSEXP);
-    rcpp_result_gen = Rcpp::wrap(rvalues(n, params, no, dtype));
+    Rcpp::traits::input_parameter< bool >::type allow_negative(allow_negativeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rvalues(n, params, no, dtype, allow_negative));
     return rcpp_result_gen;
 END_RCPP
 }

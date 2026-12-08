@@ -61,15 +61,12 @@ test_that("dnegbinom returns correct densities for n = 4, q = 0.11, k = 4", {
 })
 
 
-test_that("dnegbinom returns NULL for invalid 'val' input", {
+test_that("dnegbinom stops with an error for an invalid 'val' input", {
     invalid_vals <- list(5, -1, 10)
 
     for (iv in invalid_vals) {
-        msg <- paste("Expected NULL for val =", deparse(iv))
-        expect_null(
-            suppressMessages(dnegbinom(n = 4, q = 0.11, k = 4, val = iv)),
-            info = msg
-        )
+        msg <- paste("Expected an error for val =", deparse(iv))
+        expect_error(dnegbinom(n = 4, q = 0.11, k = 4, val = iv), "'val' must be", info = msg)
     }
 })
 

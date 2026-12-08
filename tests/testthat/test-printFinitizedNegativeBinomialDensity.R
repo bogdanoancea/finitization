@@ -35,11 +35,9 @@ test_that("Latex output is generated and symbolic equivalence holds", {
 
 })
 
-test_that("printFinitizedNegativeBinomialDensity returns no output and NULL for invalid 'val'", {
-    out <- capture.output(res <- suppressMessages(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = TRUE)))
+test_that("printFinitizedNegativeBinomialDensity prints nothing and stops for invalid 'val'", {
+    out <- capture.output(expect_error(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = TRUE), "'val' must be"))
     expect_equal(length(out), 0)
-    expect_null(suppressMessages(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = TRUE)))
-    out <- capture.output(res <- suppressMessages(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = FALSE)))
+    out <- capture.output(expect_error(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = FALSE), "'val' must be"))
     expect_equal(length(out), 0)
-    expect_null(suppressMessages(printFinitizedNegativeBinomialDensity(n = 2, k = 4, val = 3, latex = FALSE)))
 })

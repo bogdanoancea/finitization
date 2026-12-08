@@ -4,17 +4,21 @@
 \alias{checkVals}
 \title{Checks if the values of the variable are valid.}
 \usage{
-checkVals(n, val)
+checkVals(n, val, fname = "finitization")
 }
 \arguments{
-\item{n}{The finitization order of the distribution}
+\item{n}{The finitization order of the distribution.}
 
-\item{val}{a vector with the values of the variable.}
+\item{val}{A vector with the values of the variable.}
+
+\item{fname}{The name of the calling function, used in the error message.}
 }
 \value{
-TRUE if all values in \code{val} are integers and they are in the set \code{{0, 1, 2, ... n}}, FALSE otherwise.
+Invisibly \code{TRUE} if all values in \code{val} are integers in \code{{0, 1, 2, ... n}};
+otherwise an error is signalled.
 }
 \description{
-Checks if the values of the variable are valid, i.e. they belong to \code{{0, 1, 2, ... n}}, where \code{n} is the finitization order.
+Checks if the values of the variable are valid, i.e. they belong to \code{{0, 1, 2, ... n}}, where
+\code{n} is the finitization order. If not, an error is signalled.
 }
 \keyword{internal}

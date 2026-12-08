@@ -36,115 +36,311 @@ printDensity <- function(n, val, params, type, latex) {
 
 
 
-#' Checks the validity of the parameter \code{theta} of the finitized Poisson and/or Logarithmic distribution.
+#' Signal an error for a missing argument.
 #'
-#' Checks if the parameter of the finitized Poisson distribution satisfies \code{length(theta) == 1} (no vectors with more than one element are allowed),
-#' and if it is a double with values in \code{[0,1]}. If the value passed through this parameter does not meet these criteria, the function returns FALSE, otherwise it
-#' returns TRUE.
-#'
-#' @param theta The parameter of the finitized Poisson distribution.
+#' @param arg Name of the missing argument.
+#' @param fname Name of the calling function, used in the error message.
 #' @keywords internal
-#' @return TRUE if \code{length(theta) == 1} and \code{theta} is a double in\code{[0,1]} interval, FALSE otherwise.
-checkTheta <- function(theta) {
-    result = TRUE
-    if(length(theta) != 1)  {
-        message(paste0("Invalid argument: ", theta))
-        result = FALSE
-    }
-    if (!is.double(theta)) {
-        message("theta should be a double\n")
-        result = FALSE
-    } else {
-        if ( !(theta >= 0  && theta <= 1) ) {
-            message("The parameter theta should have values between 0 and 1\n")
-            result = FALSE
-        }
-    }
-    return(result)
+#' @return Does not return; always signals an error.
+stopMissing <- function(arg, fname) {
+    stop(sprintf("%s(): argument '%s' is missing, with no default.", fname, arg), call. = FALSE)
 }
 
-
-#' Checks the validity of the parameter \code{p} (the rate of success) of the finitized Binomial distribution.
+#' Short description of a value for use in error messages.
 #'
-#' Checks if the parameter \code{p} of the finitized Binomial distribution satisfies \code{length(p) == 1} (no vectors with more than one element are allowed),
-#' and if it is a double with values in \code{[0,1]}. If the value passed through this parameter does not meet these criteria, the function returns FALSE, otherwise it
-#' returns TRUE.
-#'
-#' @param p The parameter of the finitized Binomial distribution.
+#' @param x Any R object.
 #' @keywords internal
-#' @return TRUE if \code{length(p) == 1} and \code{p} is a double in \code{[0,1]} interval, FALSE otherwise.
-checkBinomialP <- function(p) {
-    result = TRUE
-    if(length(p) != 1) {
-        message(paste0("Invalid argument: ", p))
-        result = FALSE
-    }
-    if (!is.double(p)) {
-        message("p should be a double\n")
-        result = FALSE
-    } else {
-        if ( !(p >= 0  && p <= 1) ) {
-            message("The parameter of the finitized Binomial distribution should have values between 0 and 1\n")
-            result = FALSE
-        }
-    }
-    return(result)
+#' @return A character string.
+describeValue <- function(x) {
+    if (is.null(x)) return("NULL")
+    if (length(x) == 0L) return(sprintf("a zero-length %s vector", class(x)[1L]))
+    if (length(x) > 1L) return(sprintf("a vector of length %d", length(x)))
+    if (is.numeric(x)) return(format(x))
+    sprintf("a %s value (%s)", class(x)[1L], format(x))
 }
 
-
-#' Checks the validity of the parameter \code{q} (the rate of success) of the finitized Negative Binomial distribution.
+#' Checks that an argument is a single non-negative integer.
 #'
-#' Checks if the parameter \code{q} of the finitized Negative Binomial distribution satisfies \code{length(q) == 1} (no vectors with more than one element are allowed),
-#' and if it is a double with values in \code{[0,1]}. If the value passed through this parameter does not meet these criteria, the function returns FALSE, otherwise it
-#' returns TRUE.
+#' Checks that \code{no} is a single, finite, integer-valued number greater than or equal to \code{min}.
+#' Vectors with more than one element are not allowed. If the check fails, an error with an informative
+#' message is signalled.
 #'
-#' @param q The parameter of the finitized Negative Binomial distribution.
+#' @param no The value to be checked.
+#' @param name The name of the argument, used in the error message.
+#' @param fname The name of the calling function, used in the error message.
+#' @param min The smallest admissible value (default 0).
 #' @keywords internal
-#' @return TRUE if \code{length(q) == 1} and \code{q} is a double in \code{[0,1]} interval, FALSE otherwise.
-checkNegBinomialQ <- function(q) {
-    result = TRUE
-    if(length(q) != 1 ) {
-        message(paste0("Invalid argument: ", q))
-        result = FALSE
-    }
-    if (!is.double(q)) {
-        message("q should be a double\n")
-        result = FALSE
-    } else {
-        if ( !(q >= 0  && q <= 1) ) {
-            message("The parameter of the finitized Negative Binomial distribution should have values between 0 and 1\n")
-            result = FALSE
-        }
-    }
-    return(result)
+#' @return Invisibly \code{TRUE} if the check passes; otherwise an error is signalled.
+checkIntegerValue <- function(no, name = "no", fname = "finitization", min = 0) {
+    if (length(no) != 1L || !is.numeric(no) || !is.finite(no))
+        stop(sprintf("%s(): '%s' must be a single integer, not %s.", fname, name, describeValue(no)),
+             call. = FALSE)
+    if (trunc(no) != no || no < min)
+        stop(sprintf("%s(): '%s' must be an integer >= %d, not %s.", fname, name, min, format(no)),
+             call. = FALSE)
+    invisible(TRUE)
+}
+
+#' Checks a distribution parameter that must lie in the unit interval.
+#'
+#' Checks that \code{x} is a single number in \code{[0, 1]} (or in \code{(0, 1)} when \code{open = TRUE}).
+#' This covers \code{theta} (Poisson, Logarithmic), \code{p} (Binomial) and \code{q} (Negative Binomial).
+#' Vectors with more than one element are not allowed. If the check fails, an error is signalled.
+#'
+#' @param x The value to be checked.
+#' @param name The name of the parameter, used in the error message.
+#' @param family The name of the distribution, used in the error message.
+#' @param fname The name of the calling function, used in the error message.
+#' @param open If \code{TRUE}, the end points 0 and 1 are excluded.
+#' @keywords internal
+#' @return Invisibly \code{TRUE} if the check passes; otherwise an error is signalled.
+checkUnitParam <- function(x, name, family, fname, open = FALSE) {
+    if (length(x) != 1L || !is.numeric(x) || is.na(x))
+        stop(sprintf("%s(): the parameter '%s' must be a single number, not %s.",
+                     fname, name, describeValue(x)), call. = FALSE)
+    ok <- if (open) (x > 0 && x < 1) else (x >= 0 && x <= 1)
+    if (!ok)
+        stop(sprintf("%s(): the parameter '%s' of the finitized %s distribution must be %s, not %s.",
+                     fname, name, family, if (open) "in (0, 1)" else "in [0, 1]", format(x)),
+             call. = FALSE)
+    invisible(TRUE)
 }
 
 #' Checks if the values of the variable are valid.
 #'
-#' Checks if the values of the variable are valid, i.e. they belong to \code{{0, 1, 2, ... n}}, where \code{n} is the finitization order.
+#' Checks if the values of the variable are valid, i.e. they belong to \code{{0, 1, 2, ... n}}, where
+#' \code{n} is the finitization order. If not, an error is signalled.
 #'
-#' @param n The finitization order of the distribution
-#' @param val a vector with the values of the variable.
+#' @param n The finitization order of the distribution.
+#' @param val A vector with the values of the variable.
+#' @param fname The name of the calling function, used in the error message.
 #' @keywords internal
-#' @return TRUE if all values in \code{val} are integers and they are in the set \code{{0, 1, 2, ... n}}, FALSE otherwise.
-checkVals <- function(n, val) {
-    result = TRUE
-    if(is.logical(val)) {
-        result = FALSE
-        message("Parameter val should have only integer values\n")
-    }
-    if( sum(sapply(val,trunc) != val) != 0  ) {
-        message("Parameter val should have only integer values\n")
-        result = FALSE
+#' @return Invisibly \code{TRUE} if all values in \code{val} are integers in \code{{0, 1, 2, ... n}};
+#' otherwise an error is signalled.
+checkVals <- function(n, val, fname = "finitization") {
+    if (!is.numeric(val) || anyNA(val) || any(!is.finite(val)) || any(trunc(val) != val) ||
+        any(val < 0) || any(val > n))
+        stop(sprintf("%s(): 'val' must be an integer or a vector of integers between 0 and %d.", fname, n),
+             call. = FALSE)
+    invisible(TRUE)
+}
+
+#' Checks a logical flag.
+#'
+#' @param x The value to be checked.
+#' @param name The name of the argument, used in the error message.
+#' @param fname The name of the calling function, used in the error message.
+#' @keywords internal
+#' @return Invisibly \code{TRUE} if \code{x} is \code{TRUE} or \code{FALSE}; otherwise an error is signalled.
+checkFlag <- function(x, name, fname) {
+    if (!(isTRUE(x) || isFALSE(x)))
+        stop(sprintf("%s(): '%s' must be TRUE or FALSE.", fname, name), call. = FALSE)
+    invisible(TRUE)
+}
+
+## ---------------------------------------------------------------------------
+## Maximum feasible parameter space (MFPS): cache and runtime check
+## ---------------------------------------------------------------------------
+
+.mfpsCache <- new.env(parent = emptyenv())
+
+#' Cached MFPS bounds.
+#'
+#' The MFPS bounds are found numerically by \code{findSolutions()}, which is slow (it scans a dense grid).
+#' Bounds are therefore computed once per (family, n, other parameters) and stored for the rest of the session.
+#'
+#' @param key A character key identifying the family and its shape parameters.
+#' @param compute A function with no arguments that computes the bounds.
+#' @keywords internal
+#' @return A numeric vector \code{c(lower, upper)}.
+cachedMFPS <- function(key, compute) {
+    if (exists(key, envir = .mfpsCache, inherits = FALSE))
+        return(get(key, envir = .mfpsCache, inherits = FALSE))
+    bounds <- compute()
+    assign(key, bounds, envir = .mfpsCache)
+    bounds
+}
+
+#' Clears the cache of MFPS bounds.
+#'
+#' @keywords internal
+#' @return Invisibly \code{NULL}.
+clearMFPSCache <- function() {
+    rm(list = ls(envir = .mfpsCache, all.names = TRUE), envir = .mfpsCache)
+    invisible(NULL)
+}
+
+#' Description of a finitized distribution used by the d/p/q/r engines.
+#'
+#' @param family One of \code{"Poisson"}, \code{"Logarithmic"}, \code{"Binomial"}, \code{"NegativeBinomial"}.
+#' @param n The finitization order.
+#' @param params The named list of parameters passed to the C++ code.
+#' @param fname The name of the calling function, used in messages.
+#' @keywords internal
+#' @return A list.
+finSpec <- function(family, n, params, fname) {
+    spec <- switch(family,
+        Poisson = list(type = getPoissonType(), label = "Poisson", pname = "theta",
+                       mfps = function() getPoissonMFPS(n),
+                       mfps_call = sprintf("getPoissonMFPS(%d)", n),
+                       shape = ""),
+        Logarithmic = list(type = getLogarithmicType(), label = "Logarithmic", pname = "theta",
+                           mfps = function() getLogarithmicMFPS(n),
+                           mfps_call = sprintf("getLogarithmicMFPS(%d)", n),
+                           shape = ""),
+        Binomial = list(type = getBinomialType(), label = "Binomial", pname = "p",
+                        mfps = function() getBinomialMFPS(n, params$N),
+                        mfps_call = sprintf("getBinomialMFPS(%d, %d)", n, params$N),
+                        shape = sprintf(" and N = %d", params$N)),
+        NegativeBinomial = list(type = getNegativeBinomialType(), label = "Negative Binomial", pname = "q",
+                                mfps = function() getNegativeBinomialMFPS(n, params$k),
+                                mfps_call = sprintf("getNegativeBinomialMFPS(%d, %d)", n, params$k),
+                                shape = sprintf(" and k = %d", params$k))
+    )
+    spec$n <- n
+    spec$params <- params
+    spec$fname <- fname
+    spec
+}
+
+#' Checks that a finitized pmf is a probability distribution (MFPS check).
+#'
+#' A parameter lies in the maximum feasible parameter space (MFPS) exactly when all finitized probabilities
+#' \eqn{P(X = x), x = 0, \ldots, n}, are non-negative (they always sum to 1). This function checks that
+#' condition directly on the pmf, which costs one pass over \code{n + 1} numbers. When the check fails and
+#' \code{check_mfps = TRUE}, it signals an error that reports the MFPS bounds (computed once and cached).
+#' When \code{check_mfps = FALSE}, it only issues a warning.
+#'
+#' @param pmf The finitized probabilities for \code{0:n}.
+#' @param spec The distribution description returned by \code{finSpec()}.
+#' @param check_mfps Logical; if \code{TRUE} signal an error, otherwise a warning.
+#' @keywords internal
+#' @return Invisibly \code{TRUE} if the pmf is valid.
+checkMFPS <- function(pmf, spec, check_mfps = TRUE) {
+    bad <- which(!is.finite(pmf) | pmf < 0 | pmf > 1)
+    if (!length(bad))
+        return(invisible(TRUE))
+
+    i <- bad[1L]
+    pval <- spec$params[[spec$pname]]
+    what <- sprintf("%s = %s is outside the maximum feasible parameter space (MFPS) of the finitized %s distribution with n = %d%s",
+                    spec$pname, format(pval), spec$label, spec$n, spec$shape)
+    why <- sprintf("the finitized probability P(X = %d) = %s is %s", i - 1L, format(signif(pmf[i], 4)),
+                   if (is.finite(pmf[i]) && pmf[i] > 1) "greater than 1" else if (is.finite(pmf[i])) "negative" else "not finite")
+
+    if (!check_mfps) {
+        warning(sprintf("%s(): %s: %s, so the returned values are not a probability distribution.",
+                        spec$fname, what, why), call. = FALSE)
+        return(invisible(FALSE))
     }
 
-    if (result) {
-        if (!(all(val >= 0 ) && all(val <= n))) {
-            message(paste0("val should be an integer or a vector of integers with values between 0 and ", n, "\n"))
-            result = FALSE
+    bounds <- tryCatch(spec$mfps(), error = function(e) NULL)
+    range_txt <- if (length(bounds) == 2L && all(is.finite(bounds)))
+        sprintf(" The MFPS is [%s, %s] (see %s).", format(signif(bounds[1L], 6)),
+                format(signif(bounds[2L], 6)), spec$mfps_call)
+    else
+        sprintf(" See %s.", spec$mfps_call)
+    stop(sprintf("%s(): %s: %s.%s Use a value of '%s' inside the MFPS, or set check_mfps = FALSE to compute the values anyway.",
+                 spec$fname, what, why, range_txt, spec$pname), call. = FALSE)
+}
+
+## ---------------------------------------------------------------------------
+## Shared engines for the d/p/q/r functions
+## ---------------------------------------------------------------------------
+
+#' Finitized pmf over the whole support, with the MFPS check.
+#'
+#' @param spec The distribution description returned by \code{finSpec()}.
+#' @param check_mfps Logical; see \code{checkMFPS()}.
+#' @keywords internal
+#' @return A numeric vector with the probabilities of \code{0:n}.
+finPMF <- function(spec, check_mfps) {
+    pmf <- c_d(spec$n, seq(0, spec$n), spec$params, spec$type)
+    checkMFPS(pmf, spec, check_mfps)
+    pmf
+}
+
+#' Engine of the density functions.
+#' @param spec,val,log,check_mfps See the exported density functions.
+#' @keywords internal
+#' @return A \code{data.frame} with columns \code{val} and \code{prob}.
+finDensity <- function(spec, val, log, check_mfps) {
+    if (!is.null(val))
+        checkVals(spec$n, val, spec$fname)
+    pmf <- finPMF(spec, check_mfps)
+    lim <- if (is.null(val)) seq(0, spec$n) else val
+    d <- pmf[lim + 1]
+    if (log)
+        d <- suppressWarnings(base::log(d))
+    data.frame(val = lim, prob = d)
+}
+
+#' Engine of the cumulative distribution functions.
+#' @param spec,val,lower.tail,log.p,check_mfps See the exported CDF functions.
+#' @keywords internal
+#' @return A \code{data.frame} with columns \code{val} and \code{cdf}.
+finCDF <- function(spec, val, lower.tail, log.p, check_mfps) {
+    if (!is.null(val))
+        checkVals(spec$n, val, spec$fname)
+    pmf <- finPMF(spec, check_mfps)
+    cum_probs <- cumsum(pmf)
+    if (!lower.tail)
+        cum_probs <- 1 - cum_probs
+    lim <- if (is.null(val)) seq(0, spec$n) else val
+    cdf <- cum_probs[lim + 1]
+    if (log.p)
+        cdf <- suppressWarnings(base::log(cdf))
+    data.frame(val = lim, cdf = cdf)
+}
+
+#' Engine of the quantile functions.
+#' @param spec,lower.tail,log.p,check_mfps See the exported quantile functions.
+#' @param p The probabilities.
+#' @param pname The name of the probability argument in the calling function, for messages.
+#' @keywords internal
+#' @return An integer vector of quantiles.
+finQuantile <- function(spec, p, lower.tail, log.p, check_mfps, pname = "p") {
+    if (!is.numeric(p))
+        stop(sprintf("%s(): argument '%s' must be numeric.", spec$fname, pname), call. = FALSE)
+    if (log.p)
+        p <- exp(p)
+    if (!lower.tail)
+        p <- 1 - p
+    if (any(p < 0 | p > 1, na.rm = TRUE))
+        stop(sprintf("%s(): Probabilities in '%s' must be between 0 and 1.", spec$fname, pname), call. = FALSE)
+
+    pmf <- finPMF(spec, check_mfps)
+    supp <- seq(0, spec$n)
+    cum_probs <- cumsum(pmf)
+    vapply(p, function(prob) {
+        if (is.na(prob)) return(NA_integer_)
+        if (prob == 1) return(as.integer(spec$n))
+        ix <- which(cum_probs >= prob)[1]
+        if (is.na(ix)) NA_integer_ else as.integer(supp[ix])
+    }, integer(1))
+}
+
+#' Engine of the random generation functions.
+#'
+#' With \code{check_mfps = TRUE} the sampler refuses negative probabilities and the error is turned into
+#' the informative MFPS error (the pmf and the bounds are only computed on that error path, so valid
+#' calls pay nothing). With \code{check_mfps = FALSE} negative probabilities are set to 0 and the rest
+#' renormalized, with a warning (this is what version 0.1.0 did silently).
+#'
+#' @param spec,no,check_mfps See the exported random generation functions.
+#' @keywords internal
+#' @return An integer vector.
+finRandom <- function(spec, no, check_mfps) {
+    if (!check_mfps)
+        return(rvalues(spec$n, spec$params, no, spec$type, allow_negative = TRUE))
+    tryCatch(
+        rvalues(spec$n, spec$params, no, spec$type, allow_negative = FALSE),
+        error = function(e) {
+            if (grepl("negative", conditionMessage(e), fixed = TRUE))
+                finPMF(spec, check_mfps = TRUE)   # signals the informative MFPS error
+            stop(e)
         }
-    }
-    return(result)
+    )
 }
 
 #' Find maximum feasible parameter space (MFPS) bounds
@@ -322,32 +518,6 @@ findSolutions <- function(func,
     }
 
     c(LL, UL)
-}
-
-#' Checks if a parameter has an integer value.
-#'
-#' Checks if the parameter \code{no} satisfies \code{length(N) == 1} (no vectors with more than one element are allowed),
-#' and if it is an integer greater than 0. If \code{no} is not an integer number, it will be converted to an integer value.
-#' If the value passed through this parameter does not meet these criteria, the function returns FALSE, otherwise it
-#' returns TRUE.
-#' @param no the parameter to be checked for validity.
-#' @keywords internal
-#' @return TRUE if \code{length(no) == 1} and \code{no} is an integer greater than 0, FALSE otherwise.
-checkIntegerValue <- function(no) {
-    result = TRUE
-    if(length(no) != 1) {
-        message(paste0("Invalid argument: ", no))
-        result = FALSE
-    }
-    if(trunc(no) != no) {
-        #warning(paste0(no, " will be converted to an integer"))
-        result = FALSE
-    }
-    if(no < 0) {
-        message(paste0("Invalid argument: ", no))
-        result = FALSE
-    }
-    return(result)
 }
 
 normalize_expr <- function(expr) {

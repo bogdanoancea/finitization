@@ -4,7 +4,7 @@
 \alias{rlog}
 \title{Random values generation for the finitized Logarithmic distribution.}
 \usage{
-rlog(n, theta, no)
+rlog(n, theta, no, check_mfps = TRUE)
 }
 \arguments{
 \item{n}{The finitization order. It should be an integer > 1.}
@@ -12,6 +12,11 @@ rlog(n, theta, no)
 \item{theta}{The parameter of the Logarithmic distribution.}
 
 \item{no}{The number of random values to be generated.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), stop with an informative error (reporting the MFPS
+bounds) when the parameter lies outside the maximum feasible parameter space (MFPS), where some finitized
+probabilities are negative. If \code{FALSE}, negative probabilities are set to 0 and the remaining ones
+renormalized before sampling, with a warning; the draws then do not follow the finitized distribution.}
 }
 \value{
 A vector of integers containing random values generated from the finitized Logarithmic distribution.

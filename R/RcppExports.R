@@ -9,8 +9,8 @@ c_d <- function(n, val, params, dtype) {
     .Call(`_finitization_c_d`, n, val, params, dtype)
 }
 
-rvalues <- function(n, params, no, dtype) {
-    .Call(`_finitization_rvalues`, n, params, no, dtype)
+rvalues <- function(n, params, no, dtype, allow_negative = FALSE) {
+    .Call(`_finitization_rvalues`, n, params, no, dtype, allow_negative)
 }
 
 MFPS_pdf <- function(n, params, dtype) {

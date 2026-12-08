@@ -25,15 +25,12 @@ test_that("dpois produces correct densities for all outcomes (val not provided)"
     )
 })
 
-test_that("dpois returns NULL for an invalid 'val' input", {
+test_that("dpois stops with an error for an invalid 'val' input", {
     invalid_vals <- list(5, -1, 10)
 
     for (iv in invalid_vals) {
-        msg <- paste("Expected NULL for val =", deparse(iv))
-        expect_null(
-            suppressMessages(dpois(n = 4, theta = 0.15, val = iv)),
-            info = msg
-        )
+        msg <- paste("Expected an error for val =", deparse(iv))
+        expect_error(dpois(n = 4, theta = 0.15, val = iv), "'val' must be", info = msg)
     }
 })
 
