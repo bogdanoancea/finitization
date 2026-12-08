@@ -2,7 +2,7 @@ Package: finitization
 Type: Package
 Title: Moment-Preserving Finitization for Power-Series Distributions
 Description: Implements the finitization of discrete probability distributions, a technique that approximates a distribution by preserving a finite number of moments. These finitized distributions enable faster random variate generation than inverse transform sampling and are useful in simulation and statistical modeling.
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Bogdan", "Oancea", email = "bogdan.oancea@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-6987-5137"))

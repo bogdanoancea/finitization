@@ -681,7 +681,7 @@ can be built from the GitHub development version:
 git clone https://github.com/bogdanoancea/finitization.git
 cd finitization
 R CMD build .
-R CMD INSTALL finitization_0.1.0.tar.gz
+R CMD INSTALL finitization_0.2.0.tar.gz
 ```
 
 Or install directly from R using **devtools**:
