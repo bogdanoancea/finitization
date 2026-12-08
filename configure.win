@@ -214,24 +214,23 @@ if command -v cygpath >/dev/null 2>&1; then
   fi
 fi
 
-# 10) Emit src/Makevars.win (only PKG_* + LDFLAGS additions; CRAN-safe)
-mkdir -p src
-cat > src/Makevars.win <<EOF
-CXX_STD      = CXX14
-PKG_CPPFLAGS = ${PKG_CPPFLAGS}
-PKG_CFLAGS   = ${PKG_CFLAGS}
-PKG_CXXFLAGS = ${PKG_CXXFLAGS}
-PKG_LIBS     = ${PKG_LIBS}
+# Escape a value for use as the replacement text of a sed s|...|...| command.
+sed_escape() {
+  printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+}
 
-override LOCAL_SOFT :=
-override LOCAL_LIBS  :=
-override LOCAL_CPPFLAGS :=
-
-override SHLIB_LD  :=$(shell cygpath -m "${MINGW_PREFIX}")/bin/g++
-
-## optional: avoid runtime dep on libstdc++/libgcc DLLs
-override SHLIB_LDFLAGS += ${SHLIB_LDFLAGS_ADD}
-EOF
+# 10) Generate src/Makevars.win from the src/Makevars.win.in template (CRAN-safe PKG_* vars)
+if [ ! -f src/Makevars.win.in ]; then
+  echo "ERROR: src/Makevars.win.in template not found." >&2
+  exit 1
+fi
+sed -e "s|@PKG_CPPFLAGS@|$(sed_escape "${PKG_CPPFLAGS}")|" \
+    -e "s|@PKG_CFLAGS@|$(sed_escape "${PKG_CFLAGS}")|" \
+    -e "s|@PKG_CXXFLAGS@|$(sed_escape "${PKG_CXXFLAGS}")|" \
+    -e "s|@PKG_LIBS@|$(sed_escape "${PKG_LIBS}")|" \
+    -e "s|@MINGW_PREFIX@|$(sed_escape "${MINGW_PREFIX}")|" \
+    -e "s|@SHLIB_LDFLAGS_ADD@|$(sed_escape "${SHLIB_LDFLAGS_ADD:-}")|" \
+    src/Makevars.win.in > src/Makevars.win
 
 echo "configure.win: done."
 echo "  TOOLCHAIN:     ${TOOLCHAIN}"
