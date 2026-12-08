@@ -1,5 +1,0 @@
-CXX_STD      = CXX17
-PKG_CPPFLAGS = -I/opt/homebrew/Cellar/ginac/1.8.9/include -I/opt/homebrew/Cellar/cln/1.3.7/include -I/opt/homebrew/Cellar/gmp/6.3.0/include
-PKG_CFLAGS   = -DNDEBUG
-PKG_CXXFLAGS = -DNDEBUG
-PKG_LIBS     = -L/opt/homebrew/Cellar/ginac/1.8.9/lib -lginac -L/opt/homebrew/Cellar/cln/1.3.7/lib -lcln -L/opt/homebrew/Cellar/gmp/6.3.0/lib -lgmp -Wl,-dead_strip

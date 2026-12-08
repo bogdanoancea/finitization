@@ -397,15 +397,22 @@ if [ "$OS" = macos ] && ! mac_probe "final macOS build flags"; then
   exit 1
 fi
 
-# Write src/Makevars (CRAN prefers PKG_* vars)
-mkdir -p src
-cat > src/Makevars <<EOF
-CXX_STD      = $CXXSTD
-PKG_CPPFLAGS = $PKG_CPPFLAGS
-PKG_CFLAGS   = $PKG_CFLAGS
-PKG_CXXFLAGS = $PKG_CXXFLAGS
-PKG_LIBS     = $PKG_LIBS
-EOF
+# Escape a value for use as the replacement text of a sed s|...|...| command.
+sed_escape() {
+  printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+}
+
+# Generate src/Makevars from the src/Makevars.in template (CRAN prefers PKG_* vars)
+if [ ! -f src/Makevars.in ]; then
+  echo "ERROR: src/Makevars.in template not found." >&2
+  exit 1
+fi
+sed -e "s|@CXX_STD@|$(sed_escape "$CXXSTD")|" \
+    -e "s|@PKG_CPPFLAGS@|$(sed_escape "$PKG_CPPFLAGS")|" \
+    -e "s|@PKG_CFLAGS@|$(sed_escape "$PKG_CFLAGS")|" \
+    -e "s|@PKG_CXXFLAGS@|$(sed_escape "$PKG_CXXFLAGS")|" \
+    -e "s|@PKG_LIBS@|$(sed_escape "$PKG_LIBS")|" \
+    src/Makevars.in > src/Makevars
 
 # Windows configuration is owned by configure.win. Do not overwrite it here.
 

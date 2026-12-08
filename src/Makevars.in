@@ -1,0 +1,8 @@
+# Template for src/Makevars. The configure script fills in the @...@ fields with the
+# GiNaC/CLN/GMP flags found on the machine doing the install. Do not edit src/Makevars
+# itself: it is generated, not tracked in git, and removed by the cleanup script.
+CXX_STD      = @CXX_STD@
+PKG_CPPFLAGS = @PKG_CPPFLAGS@
+PKG_CFLAGS   = @PKG_CFLAGS@
+PKG_CXXFLAGS = @PKG_CXXFLAGS@
+PKG_LIBS     = @PKG_LIBS@

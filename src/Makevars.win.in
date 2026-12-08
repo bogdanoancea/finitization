@@ -1,0 +1,16 @@
+# Template for src/Makevars.win. configure.win fills in the @...@ fields. Do not edit
+# src/Makevars.win itself: it is generated, not tracked in git, and removed by cleanup.win.
+CXX_STD      = CXX14
+PKG_CPPFLAGS = @PKG_CPPFLAGS@
+PKG_CFLAGS   = @PKG_CFLAGS@
+PKG_CXXFLAGS = @PKG_CXXFLAGS@
+PKG_LIBS     = @PKG_LIBS@
+
+override LOCAL_SOFT :=
+override LOCAL_LIBS  :=
+override LOCAL_CPPFLAGS :=
+
+override SHLIB_LD  :=$(shell cygpath -m "@MINGW_PREFIX@")/bin/g++
+
+## optional: avoid runtime dep on libstdc++/libgcc DLLs
+override SHLIB_LDFLAGS += @SHLIB_LDFLAGS_ADD@

@@ -23,6 +23,8 @@
 ^inst/extlibs/.*$
 ^tools$
 ^tools/winlibs\.R$
+^src/Makevars$
+^src/Makevars\.win$
 ^src/Makevars\.local$
 ^src/Makevars\.win\.local$
 
