@@ -55,18 +55,56 @@ getLogarithmicMFPS <- function(n) {
     if (missing(n)) stopMissing("n", fname)
     checkIntegerValue(n, "n", fname)
     cachedMFPS(paste("log", n, sep = ":"), function() {
-        fg <- function(theta) {
-            "x"
-        }
-        body(fg)[[2]] <- parse(text = MFPS_pdf(n, NULL, getLogarithmicType()))[[1]]
-        bounds <- findSolutions(fg)
-        # The lower bound is 0 for every n: as theta -> 0 each finitized probability behaves
-        # like theta^x / (x + 1) > 0. Evaluated in double precision, pdf(n - 1) suffers
-        # catastrophic cancellation for small theta, and its round-off noise crosses zero
-        # many times, which made findSolutions() report spurious positive lower bounds for
-        # n >= 4 (e.g. 0.000179 for n = 4). Only the upper bound is taken from the root search.
-        c(0, bounds[2L])
+        feasibleBounds(c(0, logMFPSUpper(n)), n, list(), "theta", getLogarithmicType())
     })
+}
+
+#' Upper MFPS bound of the finitized Logarithmic distribution.
+#'
+#' The upper bound is the root of \eqn{pdf(n-1) = 0}. With \eqn{r = \theta/(1-\theta)},
+#' \eqn{pdf(n-1)} is a nonzero multiple of
+#' \eqn{h_n(r) = (n+1)[-\log(1+r) - \sum_{m=1}^n (-r)^m/m] + (-r)^n/n}, and
+#' \eqn{h_n(r) = (-1)^{n+1} r^n [(n+1) r J_n(r) - 1/n]} with
+#' \eqn{J_n(r) = \int_0^1 s^n/(1+rs)\,ds}. The function \eqn{r J_n(r)} is strictly
+#' increasing, so the bound is the unique solution of \eqn{r J_n(r) = 1/(n(n+1))}.
+#' This form has no cancellation, unlike the symbolic pdf(n - 1) evaluated in double
+#' precision, whose root search lost about 1e-6 of accuracy at n = 10.
+#'
+#' The lower bound is 0 for every n: as theta -> 0 each finitized probability behaves
+#' like theta^x / (x + 1) > 0.
+#'
+#' @param n The finitization order, an integer >= 0.
+#' @keywords internal
+#' @return The upper bound \eqn{\theta_{max}} (1 for n = 0, where the finitized
+#'   distribution is degenerate at 0 for every theta).
+#' @importFrom stats uniroot
+logMFPSUpper <- function(n) {
+    if (n == 0) return(1)
+    target <- 1 / (n * (n + 1))
+    rJ <- function(r) {
+        if (r < 0.5) {
+            # alternating series r J_n(r) = sum_j (-1)^j r^(j+1) / (n + j + 1), j >= 0;
+            # 60 terms give r^61 < 1e-18 for r < 0.5
+            j <- 0:59
+            sum((-1)^j * r^(j + 1) / (n + j + 1))
+        } else {
+            # forward recurrence J_k = (1/k - J_(k-1)) / r from J_0 = log(1 + r) / r;
+            # errors grow by at most 1/r <= 2 per step
+            J <- log1p(r) / r
+            for (k in seq_len(n)) J <- (1 / k - J) / r
+            r * J
+        }
+    }
+    f <- function(r) rJ(r) - target
+    # the root lies at r > 1/n (f(1/n) < 0); double the upper end until f changes sign
+    lo <- 1 / n
+    hi <- 2 / n
+    while (f(hi) <= 0) {
+        lo <- hi
+        hi <- 2 * hi
+    }
+    r <- uniroot(f, c(lo, hi), tol = 1e-15, maxiter = 1000L)$root
+    r / (1 + r)
 }
 
 #' The string representation of the probability density function for the finitized Logarithmic distribution.

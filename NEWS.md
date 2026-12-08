@@ -15,14 +15,32 @@
 
 ## Numerical accuracy
 
-* The symbolic finitized pmf is now evaluated with 60 significant digits (GiNaC/CLN
-  arbitrary-precision floats) and then rounded to double. For small parameter values
-  the pmf is a sum of large terms that nearly cancel, and double-precision evaluation
-  left round-off noise larger than the true value, so some probabilities came out
-  negative. Results inside the MFPS are unchanged to double precision.
+* The symbolic finitized pmf is now evaluated in multiple-precision arithmetic (GiNaC/CLN):
+  the parameter is substituted as the exact rational value of the double, and the expression
+  is evaluated with 40, 80, 160, ... significant digits until two successive results agree to
+  double precision. For small parameter values the pmf is a sum of large terms that nearly
+  cancel, and double-precision evaluation left round-off noise larger than the true value, so
+  some probabilities came out negative; a fixed precision is not enough either, because the
+  cancellation grows as the parameter decreases. Small probabilities are now returned with full
+  relative accuracy instead of being set to 0 (values below about 1.4e-14 used to be zeroed),
+  so `log = TRUE` gives finite log-probabilities. Results inside the MFPS are otherwise
+  unchanged to double precision.
+* Each `get<Family>MFPS()` function now lowers the computed upper bound, by at most a few
+  units in the last place, until the pmf at the bound passes the MFPS check, so that the
+  reported bound is accepted by the d/p/q/r functions (e.g. `getBinomialMFPS(1, 25)` returned
+  a double just above 1/25).
 * `getLogarithmicMFPS()` now returns a lower bound of 0 for every `n`. The positive
   lower bounds reported for `n >= 4` (e.g. 0.000179 for `n = 4`) were zero crossings of
-  round-off noise, not real bounds. The upper bounds are unchanged.
+  round-off noise, not real bounds.
+* `getLogarithmicMFPS()` now computes the upper bound to near machine precision. The
+  bound is the root of `pdf(n - 1)`, which the previous version located by a double-precision
+  search on the symbolic pmf. Cancellation in that expression grows with `n`, so the error
+  reached 1.9e-6 at `n = 10`, and for `n = 6`, 9 and 10 the reported bound was slightly
+  too high. The bound is now the unique root of an equivalent equation without cancellation,
+  `r J_n(r) = 1/(n(n+1))` with `r = theta/(1 - theta)` and
+  `J_n(r) = integral_0^1 s^n/(1 + r s) ds`. The returned bound is accepted by the MFPS
+  check of the d/p/q/r functions. `getLogarithmicMFPS(0)` now returns `c(0, 1)` instead of an
+  error.
 
 ## Bug fixes
 

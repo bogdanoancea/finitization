@@ -107,7 +107,7 @@ getNegativeBinomialMFPS <- function(n, k) {
             "x"
         }
         body(fg)[[2]] <- parse(text = MFPS_pdf(n, list("k" = k), getNegativeBinomialType()))[[1]]
-        findSolutions(fg)
+        feasibleBounds(findSolutions(fg), n, list("k" = k), "q", getNegativeBinomialType())
     })
 }
 

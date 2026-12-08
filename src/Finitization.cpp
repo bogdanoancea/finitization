@@ -6,6 +6,8 @@
  */
 
 #include "Finitization.h"
+#include <cmath>
+#include <limits>
 using namespace std;
 
 #ifndef RESTRICT
@@ -354,33 +356,60 @@ string Finitization::pdfToString(int val, bool tolatex) {
 }
 
 
+// Exact rational value of a double (a double is m * 2^e with an integer m of at most 53 bits),
+// so that substituting the parameter does not limit the precision of the evaluation.
+static GiNaC::numeric exactRational(double x) {
+    if (x == 0.0) return GiNaC::numeric(0);
+    int e;
+    const double frac = std::frexp(x, &e);                  // x = frac * 2^e, 0.5 <= |frac| < 1
+    const long m = static_cast<long>(std::ldexp(frac, 53));   // exact: |m| < 2^53
+    return GiNaC::numeric(m) * GiNaC::numeric(2).power(GiNaC::numeric(e - 53));
+}
+
+// Evaluates the symbolic pmf at x with the given number of significant digits. The parameter is
+// substituted as a floating-point number with that precision; this is exact, because the double
+// x has a 53-bit mantissa and the precision is at least 40 digits.
+static double evalfDigits(const GiNaC::ex& pdf, const GiNaC::symbol& s, const GiNaC::numeric& x,
+                          long digits) {
+    GiNaC::Digits = digits;
+    return GiNaC::ex_to<GiNaC::numeric>(GiNaC::evalf(pdf.subs(s == x.evalf()))).to_double();
+}
+
 double Finitization::fin_pdf(int val) {
     if(m_finish && val <= m_finitizationOrder)
         return m_dprobs[val];
     else {
-        ex pdf_ = fin_pdfSymb(val);
         // The symbolic pmf contains large terms of alternating sign (e.g. theta^-9 for the
-        // Logarithmic distribution), so evaluating it with ~17 digits leaves round-off noise
-        // that can exceed the true value for small theta and produce spurious negative
-        // probabilities. Evaluate with 60 significant digits and round the result to double.
+        // Logarithmic distribution), so for small theta the terms cancel almost completely,
+        // and a fixed working precision leaves round-off noise that can exceed the true value.
+        // The parameter is substituted as the exact rational value of the double, and the
+        // expression is evaluated with increasing precision until two successive evaluations
+        // agree to double precision. Small probabilities are therefore returned accurately
+        // instead of being set to 0, and negative values signal a parameter outside the MFPS.
+        const GiNaC::ex pdf_ = fin_pdfSymb(val);
+        const GiNaC::numeric theta = exactRational(m_theta);
         const long oldDigits = GiNaC::Digits;
-        GiNaC::Digits = 60;
-        double tmp;
+        const double tol = 4.0 * std::numeric_limits<double>::epsilon();
+        double result;
         try {
-            tmp = GiNaC::ex_to<GiNaC::numeric>(evalf(pdf_.subs(m_paramSymb == GiNaC::numeric(m_theta)))).to_double();
+            double prev = evalfDigits(pdf_, m_paramSymb, theta, 40);
+            result = prev;
+            for (long digits = 80; digits <= 5120; digits *= 2) {
+                result = evalfDigits(pdf_, m_paramSymb, theta, digits);
+                // Two exact zeros are not taken as agreement: near-total cancellation can
+                // give exactly 0 at low precision. A probability that is exactly 0 for this
+                // parameter (only the polynomial families can have one, and there the
+                // expression is an exact rational) is confirmed at the highest precision.
+                if (result != 0.0 && std::abs(result - prev) <= tol * std::abs(result))
+                    break;
+                prev = result;
+            }
         } catch (...) {
             GiNaC::Digits = oldDigits;
             throw;
         }
         GiNaC::Digits = oldDigits;
-        const double eps   = std::numeric_limits<double>::epsilon();
-        const double atmp  = std::abs(tmp);
-        const double scale = std::max(1.0, atmp);
-        const double tol   = 64.0 * eps * scale + 1e-300; // denormal floor
-        // Zero only round-off-sized magnitudes. Genuinely negative values are
-        // returned as they are: they signal a parameter outside the MFPS and
-        // must stay visible to the R-side checks (they used to be clamped to 0).
-        return (atmp <= tol) ? 0.0 : tmp;
+        return result;
     }
 }
 

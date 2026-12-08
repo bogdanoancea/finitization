@@ -170,6 +170,40 @@ clearMFPSCache <- function() {
     invisible(NULL)
 }
 
+#' Moves a computed MFPS upper bound inside the MFPS.
+#'
+#' A computed root is accurate only to a few units in the last place (or to the tolerance of the
+#' root search), so the double returned as the upper bound may lie just outside the MFPS, where
+#' the finitized pmf has a tiny negative probability that the MFPS check of the d/p/q/r functions
+#' rejects. This function lowers the bound by steps that start at one unit in the last place and
+#' double each time, until the pmf at the bound passes the check, so the bound itself is accepted.
+#'
+#' @param bounds The computed bounds \code{c(lower, upper)}.
+#' @param n The finitization order.
+#' @param params A named list with the other parameters of the family (may be empty).
+#' @param pname The name of the parameter that the bounds refer to.
+#' @param type The distribution type code.
+#' @keywords internal
+#' @return The bounds with the upper bound moved inside the MFPS if needed.
+feasibleBounds <- function(bounds, n, params, pname, type) {
+    upper <- bounds[2L]
+    if (!is.finite(upper)) return(bounds)
+    ok <- function(x) {
+        par <- list(x)
+        names(par) <- pname
+        pmf <- c_d(n, seq(0, n), c(par, params), type)
+        all(is.finite(pmf) & pmf >= 0 & pmf <= 1)
+    }
+    step <- .Machine$double.eps * upper
+    for (i in seq_len(64L)) {
+        if (ok(upper)) break
+        upper <- upper - step
+        step <- 2 * step
+    }
+    bounds[2L] <- upper
+    bounds
+}
+
 #' Description of a finitized distribution used by the d/p/q/r engines.
 #'
 #' @param family One of \code{"Poisson"}, \code{"Logarithmic"}, \code{"Binomial"}, \code{"NegativeBinomial"}.

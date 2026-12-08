@@ -88,7 +88,7 @@ getPoissonMFPS <- function(n) {
             "x"
         }
         body(fg)[[2]] <- parse(text = MFPS_pdf(n, NULL, getPoissonType()))[[1]]
-        findSolutions(fg)
+        feasibleBounds(findSolutions(fg), n, list(), "theta", getPoissonType())
     })
 }
 
