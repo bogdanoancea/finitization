@@ -43,4 +43,5 @@
 ^.*\.bak$
 ^doc$
 ^Meta$
+^CRAN-SUBMISSION$
 ^benchmarks$
