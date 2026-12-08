@@ -94,7 +94,7 @@ getBinomialMFPS <- function(n, N) {
             "x"
         }
         body(fg)[[2]] <- parse(text = MFPS_pdf(n, list("N" = N), getBinomialType()))[[1]]
-        findSolutions(fg)
+        feasibleBounds(findSolutions(fg), n, list("N" = N), "p", getBinomialType())
     })
 }
 
