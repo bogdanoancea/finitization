@@ -4,7 +4,7 @@
 \alias{dpois}
 \title{The density for the finitized Poisson distribution.}
 \usage{
-dpois(n, theta, val = NULL, log = FALSE)
+dpois(n, theta, val = NULL, log = FALSE, check_mfps = TRUE)
 }
 \arguments{
 \item{n}{The finitization order. It should be an integer > 0.}
@@ -16,6 +16,11 @@ If \code{NULL}, a data frame containing all possible values (0, 1, ..., n)
 and the corresponding probabilities is returned.}
 
 \item{log}{Logical; if TRUE, the (natural) logarithm of the computed probabilities is returned.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+the values are computed anyway and only a warning is issued when they do not form a probability distribution.}
 }
 \value{
 A \code{data.frame} object with two columns: \code{val} containing the values and

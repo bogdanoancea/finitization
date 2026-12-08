@@ -175,6 +175,9 @@ NumericVector c_d(int n, IntegerVector val, Rcpp::List const &params, int dtype)
  //' @param dtype An integer code specifying the distribution type.
  //'   Use helper functions like \code{getPoissonType()}, \code{getBinomialType()}, etc.
  //' @param no An integer specifying how many random values to generate.
+ //' @param allow_negative Logical; if \code{FALSE} (default) sampling stops with an error when a
+ //'   finitized probability is negative (parameter outside the MFPS). If \code{TRUE}, negative
+ //'   probabilities are set to 0 and the rest renormalized, with a warning.
  //'
  //' @return An \code{IntegerVector} of length \code{no} containing the generated random values.
  //' @keywords internal
@@ -184,7 +187,7 @@ NumericVector c_d(int n, IntegerVector val, Rcpp::List const &params, int dtype)
  //' rvalues(n = 3, params = list(N = 10, p = 0.4), no = 10, dtype = getBinomialType())
  //'
  // [[Rcpp::export]]
-IntegerVector rvalues(int n, Rcpp::List const &params, int no, int dtype) {
+IntegerVector rvalues(int n, Rcpp::List const &params, int no, int dtype, bool allow_negative = false) {
     Finitization* f = nullptr;
     IntegerVector result(no);
     double theta, N, p, k, q;
@@ -224,7 +227,7 @@ IntegerVector rvalues(int n, Rcpp::List const &params, int no, int dtype) {
     }
 
     if(f) {
-        result = f->rvalues(no);
+        result = f->rvalues(no, allow_negative);
         delete f;
     }
     return result;

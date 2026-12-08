@@ -58,15 +58,12 @@ test_that("dbinom computes correct density values for n = 4", {
                  info = paste("Probabilities do not sum to 1. Total:", prob_sum))
 })
 
-test_that("dbinom returns NULL for invalid 'val' input", {
+test_that("dbinom stops with an error for an invalid 'val' input", {
     invalid_vals <- list(5, -1, 10)
 
     for (iv in invalid_vals) {
-        msg <- paste("Expected NULL for val =", deparse(iv))
-        expect_null(
-            suppressMessages(dbinom(n = 4, p = 0.15, N = 4, val = iv)),
-            info = msg
-        )
+        msg <- paste("Expected an error for val =", deparse(iv))
+        expect_error(dbinom(n = 4, p = 0.15, N = 4, val = iv), "'val' must be", info = msg)
     }
 })
 

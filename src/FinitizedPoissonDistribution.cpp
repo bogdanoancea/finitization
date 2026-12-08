@@ -21,8 +21,7 @@ FinitizedPoissonDistribution::FinitizedPoissonDistribution(int n, double theta):
 	    m_dprobs[i] = fin_pdf(i);
 	}
 
-	// Initialize internal sampling structure with computed probabilities
-	setProbs(m_dprobs);
+	// Sampling tables are built lazily in rvalues()
 
 	// Mark setup as completed
 	m_finish = true;

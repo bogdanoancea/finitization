@@ -2,20 +2,25 @@
 % Please edit documentation in R/utils.R
 \name{checkIntegerValue}
 \alias{checkIntegerValue}
-\title{Checks if a parameter has an integer value.}
+\title{Checks that an argument is a single non-negative integer.}
 \usage{
-checkIntegerValue(no)
+checkIntegerValue(no, name = "no", fname = "finitization", min = 0)
 }
 \arguments{
-\item{no}{the parameter to be checked for validity.}
+\item{no}{The value to be checked.}
+
+\item{name}{The name of the argument, used in the error message.}
+
+\item{fname}{The name of the calling function, used in the error message.}
+
+\item{min}{The smallest admissible value (default 0).}
 }
 \value{
-TRUE if \code{length(no) == 1} and \code{no} is an integer greater than 0, FALSE otherwise.
+Invisibly \code{TRUE} if the check passes; otherwise an error is signalled.
 }
 \description{
-Checks if the parameter \code{no} satisfies \code{length(N) == 1} (no vectors with more than one element are allowed),
-and if it is an integer greater than 0. If \code{no} is not an integer number, it will be converted to an integer value.
-If the value passed through this parameter does not meet these criteria, the function returns FALSE, otherwise it
-returns TRUE.
+Checks that \code{no} is a single, finite, integer-valued number greater than or equal to \code{min}.
+Vectors with more than one element are not allowed. If the check fails, an error with an informative
+message is signalled.
 }
 \keyword{internal}

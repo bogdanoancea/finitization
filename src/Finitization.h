@@ -60,9 +60,12 @@ public:
      * @brief Generates random samples using the alias method.
      *
      * @param no Number of values to generate.
+     * @param allowNegative If false (default), stop when a finitized probability is negative
+     *        (parameter outside the MFPS). If true, negative probabilities are set to 0 and the
+     *        remaining ones renormalized, with a warning.
      * @return An IntegerVector containing the sampled values.
      */
-    IntegerVector rvalues(int no);
+    IntegerVector rvalues(int no, bool allowNegative = false);
 
     /**
      * @brief Computes the numeric value of the finitized PDF.
@@ -81,7 +84,7 @@ protected:
      *
      * @param p Pointer to the probability vector.
      */
-    void setProbs(double *probs);
+    void setProbs(double *probs, bool allowNegative = false);
 
     /**
      * @brief Computes the finitized form of the generating function.
@@ -130,6 +133,7 @@ protected:
     symbol m_x;                    ///< Symbol representing the random variable x
     double* m_dprobs;              ///< Pointer to numerical probabilities for sampling
     bool m_finish;                 ///< Used for internal state tracking
+    bool m_probsSet;               ///< True once the sampling tables have been built from m_dprobs
 
 private:
 //    std::uniform_real_distribution<double> m_unif_double_distribution; ///< Uniform real generator

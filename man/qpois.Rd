@@ -4,7 +4,7 @@
 \alias{qpois}
 \title{The quantile function for the finitized Poisson distribution.}
 \usage{
-qpois(n, theta, p, lower.tail = TRUE, log.p = FALSE)
+qpois(n, theta, p, lower.tail = TRUE, log.p = FALSE, check_mfps = TRUE)
 }
 \arguments{
 \item{n}{The finitization order. An integer > 0.}
@@ -17,6 +17,11 @@ if \code{lower.tail = FALSE} they are interpreted as \eqn{P(X > x)}.}
 \item{lower.tail}{Logical; if TRUE (default) the input probabilities are lower-tail probabilities; otherwise, they are upper-tail.}
 
 \item{log.p}{Logical; if TRUE the probabilities in \code{p} are assumed to be on the logarithmic scale.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+the values are computed anyway and only a warning is issued when they do not form a probability distribution.}
 }
 \value{
 A numeric vector of quantiles corresponding to the input probabilities. Each quantile is defined as the

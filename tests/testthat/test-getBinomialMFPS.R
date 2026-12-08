@@ -18,18 +18,18 @@ test_that("binomial MFPS", {
 })
 
 
-test_that("getBinomialMFPS returns NULL when non-integer values are provided", {
+test_that("getBinomialMFPS stops with an error when non-integer values are provided", {
     inputs <- list(c(2.5, 4), c(2, 4.5))
     for (args in inputs) {
-        expect_null(do.call(getBinomialMFPS, as.list(args)),
-                    info = paste("Expected NULL for non-integer input:", toString(args)))
+        expect_error(do.call(getBinomialMFPS, as.list(args)), "must be an integer",
+                    info = paste("Expected an error for non-integer input:", toString(args)))
     }
     # Passing a non-integer for n should trigger input validation.
 })
 
-test_that("getBinomialMFPS returns NULL when a required argument is missing", {
-    expect_null(suppressMessages(getBinomialMFPS(N = 4)), info = "Expected NULL when 'n' is missing")
-    expect_null(suppressMessages(getBinomialMFPS(2)), info = "Expected NULL when 'N' is missing")
+test_that("getBinomialMFPS stops with an error when a required argument is missing", {
+    expect_error(getBinomialMFPS(N = 4), "is missing", info = "Expected an error when 'n' is missing")
+    expect_error(getBinomialMFPS(2), "is missing", info = "Expected an error when 'N' is missing")
 })
 
 test_that("parameters within MFPS produce valid samples", {

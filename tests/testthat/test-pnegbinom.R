@@ -58,8 +58,7 @@ test_that("pnegbinom returns logarithmic cumulative probabilities when log.p is 
                  info = "Logarithmic CDF values should equal log of normal probabilities")
 })
 
-test_that("pnegbinom returns NULL for invalid val input", {
-    res <- suppressMessages(pnegbinom(n = 4, q = 0.12, k = 4, val = 5, log.p = FALSE, lower.tail = TRUE))
-
-    expect_null(res, info = "Expected NULL for val = 5, which is outside support for n = 4")
+test_that("pnegbinom stops with an error for invalid val input", {
+    expect_error(pnegbinom(n = 4, q = 0.12, k = 4, val = 5, log.p = FALSE, lower.tail = TRUE), "'val' must be",
+                 info = "Expected an error for val = 5, which is outside support for n = 4")
 })

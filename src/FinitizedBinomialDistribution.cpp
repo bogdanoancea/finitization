@@ -20,8 +20,7 @@ FinitizedBinomialDistribution::FinitizedBinomialDistribution(int n, double p, in
         m_dprobs[i] = fin_pdf(i);
     }
 
-    // Initialize the internal alias sampling table
-    setProbs(m_dprobs);
+	// Sampling tables are built lazily in rvalues()
 
     // Mark that initialization has finished
     m_finish = true;

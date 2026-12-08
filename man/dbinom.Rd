@@ -4,7 +4,7 @@
 \alias{dbinom}
 \title{The density for the finitized Binomial distribution.}
 \usage{
-dbinom(n, p, N, val = NULL, log = FALSE)
+dbinom(n, p, N, val = NULL, log = FALSE, check_mfps = TRUE)
 }
 \arguments{
 \item{n}{The finitization order. An integer > 0.}
@@ -17,6 +17,11 @@ dbinom(n, p, N, val = NULL, log = FALSE)
 a data frame containing all possible values (from 0 to n) and the corresponding densities is returned.}
 
 \item{log}{Logical; if TRUE, the (natural) logarithm of the probabilities is returned.}
+
+\item{check_mfps}{Logical; if \code{TRUE} (default), check that the parameter lies in the maximum feasible
+parameter space (MFPS), i.e. that all finitized probabilities are non-negative, and stop with an
+informative error (reporting the MFPS bounds) if it does not. If \code{FALSE}, the check is turned off:
+the values are computed anyway and only a warning is issued when they do not form a probability distribution.}
 }
 \value{
 A \code{data.frame} with two columns: \code{val}, which contains the values, and \code{prob},

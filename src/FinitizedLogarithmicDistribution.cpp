@@ -24,8 +24,7 @@ FinitizedLogarithmicDistribution::FinitizedLogarithmicDistribution(int n, double
         m_dprobs[i] = fin_pdf(i);
     }
 
-    // Initialize alias method structures for sampling
-    setProbs(m_dprobs);
+	// Sampling tables are built lazily in rvalues()
 
     // Mark initialization as complete
     m_finish = true;

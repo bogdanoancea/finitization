@@ -58,7 +58,7 @@ FORCEINLINE int sample_cdf_ladder_runtime(int K, double u, const double* cdf, co
 }
 
 
-Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_finish{false} {
+Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_finish{false}, m_probsSet{false} {
     // Memory allocation for alias method
     const int K = m_finitizationOrder + 1;
     m_alias = new int[K];
@@ -84,14 +84,34 @@ Finitization::~Finitization() {
     }
 }
 
-void Finitization::setProbs(double* p) {
+void Finitization::setProbs(double* p_in, bool allowNegative) {
     const int K = m_finitizationOrder + 1;
     if (K <= 0) stop("Internal: K <= 0 in setProbs.");
+
+    // 0) Negative probabilities mean the parameter is outside the MFPS.
+    //    Either refuse to sample or (on explicit request) clamp them to 0.
+    std::vector<double> pv(p_in, p_in + K);
+    int nNeg = 0;
+    for (int i = 0; i < K; ++i) {
+        if (pv[i] < 0.0) {
+            if (!allowNegative)
+                stop("Cannot sample: the finitized probability P(X = %d) = %g is negative. "
+                     "The parameter is outside the maximum feasible parameter space (MFPS).", i, pv[i]);
+            pv[i] = 0.0;
+            ++nNeg;
+        }
+    }
+    if (nNeg > 0)
+        Rcpp::warning("%d negative finitized probabilities were set to 0 before sampling: the parameter "
+                      "is outside the MFPS and the draws do not follow the finitized distribution.", nNeg);
+    const double* p = pv.data();
 
     // 1) Normalize p -> prob
     double sum = 0.0;
     for (int i = 0; i < K; ++i) {
-        if (p[i] < 0.0) stop("Negative probability at index %d.", i);
+        if (p[i] < 0.0)
+            stop("Cannot sample: the finitized probability P(X = %d) = %g is negative. "
+                 "The parameter is outside the maximum feasible parameter space (MFPS).", i, p[i]);
         sum += p[i];
     }
     if (sum <= 0.0) stop("Sum of probabilities is zero in setProbs().");
@@ -156,9 +176,16 @@ void Finitization::setProbs(double* p) {
     delete[] L;
 }
 
-IntegerVector Finitization::rvalues(int no) {
+IntegerVector Finitization::rvalues(int no, bool allowNegative) {
     if (no < 0) {
         stop("'no' must be nonnegative.");
+    }
+
+    // The alias/ladder tables are built lazily, so that computing densities
+    // for parameters outside the MFPS does not fail in the constructor.
+    if (!m_probsSet) {
+        setProbs(m_dprobs, allowNegative);
+        m_probsSet = true;
     }
 
     const int K  = m_finitizationOrder + 1;
@@ -332,14 +359,28 @@ double Finitization::fin_pdf(int val) {
         return m_dprobs[val];
     else {
         ex pdf_ = fin_pdfSymb(val);
-        double tmp = GiNaC::ex_to<GiNaC::numeric>(evalf(pdf_.subs(m_paramSymb == m_theta))).to_double();
+        // The symbolic pmf contains large terms of alternating sign (e.g. theta^-9 for the
+        // Logarithmic distribution), so evaluating it with ~17 digits leaves round-off noise
+        // that can exceed the true value for small theta and produce spurious negative
+        // probabilities. Evaluate with 60 significant digits and round the result to double.
+        const long oldDigits = GiNaC::Digits;
+        GiNaC::Digits = 60;
+        double tmp;
+        try {
+            tmp = GiNaC::ex_to<GiNaC::numeric>(evalf(pdf_.subs(m_paramSymb == GiNaC::numeric(m_theta)))).to_double();
+        } catch (...) {
+            GiNaC::Digits = oldDigits;
+            throw;
+        }
+        GiNaC::Digits = oldDigits;
         const double eps   = std::numeric_limits<double>::epsilon();
         const double atmp  = std::abs(tmp);
         const double scale = std::max(1.0, atmp);
         const double tol   = 64.0 * eps * scale + 1e-300; // denormal floor
-        double x = (atmp <= tol) ? 0.0 : tmp;  // zero tiny magnitudes
-        x = std::max(x, 0.0);
-        return x;
+        // Zero only round-off-sized magnitudes. Genuinely negative values are
+        // returned as they are: they signal a parameter outside the MFPS and
+        // must stay visible to the R-side checks (they used to be clamped to 0).
+        return (atmp <= tol) ? 0.0 : tmp;
     }
 }
 

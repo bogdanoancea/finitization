@@ -11,6 +11,7 @@ getLogarithmicMFPS(n)
 }
 \value{
 A vector with two elements where the first element is the lower limit and the second is the upper limit.
+The lower limit is always 0 (the MFPS is \eqn{(0, \theta_{max}]}, since \eqn{\theta = 0} itself is excluded).
 }
 \description{
 \code{getLogarithmicMFPS(n)} computes and returns the maximum feasible parameter space for the finitized Logarithmic distribution.

@@ -32,21 +32,20 @@ test_that("getPoissonMFPS returns the expected result for n = 1", {
 
 
 
-test_that("getPoissonMFPS returns NULL when a non-integer n is provided", {
-    # A non-integer n (like 2.5) should fail the input check and yield NULL.
-    #expect_null(getPoissonMFPS(2.5))
+test_that("getPoissonMFPS stops with an error when a non-integer n is provided", {
+    # A non-integer n (like 2.5) should fail the input check with an error.
     inputs <- c(2.5, 4.5)
     for (args in inputs) {
-        expect_null(do.call(getPoissonMFPS, as.list(args)),
-                    info = paste("Expected NULL for non-integer input:", toString(args)))
+        expect_error(do.call(getPoissonMFPS, as.list(args)), "must be an integer",
+                    info = paste("Expected an error for non-integer input:", toString(args)))
     }
 
 
 })
 
-test_that("getPoissonMFPS returns NULL when n is missing", {
-    # When n is missing the function should warn and return NULL.
-    expect_null(suppressMessages(getPoissonMFPS()))
+test_that("getPoissonMFPS stops with an error when n is missing", {
+    # When n is missing the function should stop with an error.
+    expect_error(getPoissonMFPS(), "is missing")
 })
 
 test_that("parameters within MFPS produce valid Poisson samples", {
