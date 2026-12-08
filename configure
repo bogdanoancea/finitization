@@ -3,6 +3,7 @@ set -e
 
 # --- Basics ---------------------------------------------------------------
 PKG_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$PKG_ROOT"
 UNAME_S=$(uname -s)
 UNAME_M=$(uname -m)
 
@@ -56,8 +57,204 @@ PKG_CXXFLAGS="-DNDEBUG"
 PKG_CPPFLAGS="-DNDEBUG"
 PKG_LIBS=""
 
-# --- Require pkg-config ----------------------------------------------------
-if ! command -v "$PKG_CONFIG" >/dev/null 2>&1; then
+# --- macOS: use the architecture of R, including Intel R under Rosetta -----
+FOUND_SYSTEM=0
+if [ "$OS" = macos ]; then
+  if [ -n "${R_HOME:-}" ]; then
+    R_BIN="${R_HOME}/bin/R"
+  else
+    R_BIN=$(command -v R || true)
+  fi
+  if [ -z "$R_BIN" ] || [ ! -x "$R_BIN" ]; then
+    echo "ERROR: R was not found; set R_HOME to the R used for installation." >&2
+    exit 1
+  fi
+
+  R_TARGET_ARCH=$("$R_BIN" --vanilla --slave -e 'cat(R.version$arch)')
+  TARGET_ARCH=${R_ARCH:-$R_TARGET_ARCH}
+  case "$TARGET_ARCH" in
+    /arm64|arm64|/aarch64|aarch64) TARGET_ARCH=arm64 ;;
+    /x86_64|x86_64|/amd64|amd64|/x64|x64) TARGET_ARCH=x86_64 ;;
+    *)
+      echo "ERROR: Unsupported macOS R architecture: $TARGET_ARCH (uname: $UNAME_M)." >&2
+      exit 1
+      ;;
+  esac
+  CRAN_PREFIX="/opt/R/$TARGET_ARCH"
+  CRAN_PC_PATH="$CRAN_PREFIX/lib/pkgconfig:$CRAN_PREFIX/share/pkgconfig"
+  ORIGINAL_PKG_CONFIG_PATH=${PKG_CONFIG_PATH:-}
+  case "$TARGET_ARCH" in
+    arm64) BREW_PREFIX=/opt/homebrew ;;
+    x86_64) BREW_PREFIX=/usr/local ;;
+  esac
+  FALLBACK_PC_PATH="${ORIGINAL_PKG_CONFIG_PATH:+$ORIGINAL_PKG_CONFIG_PATH:}$BREW_PREFIX/lib/pkgconfig:$BREW_PREFIX/share/pkgconfig:$BREW_PREFIX/opt/ginac/lib/pkgconfig:$BREW_PREFIX/opt/cln/lib/pkgconfig:$BREW_PREFIX/opt/gmp/lib/pkgconfig"
+  if [ -d "$CRAN_PREFIX/bin" ]; then
+    PATH="$CRAN_PREFIX/bin:$PATH"
+    export PATH
+  fi
+  PKG_CONFIG_PATH="$CRAN_PC_PATH${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+  export PKG_CONFIG_PATH
+
+  # CXX_STD is CXX17 below, so query the matching R compiler and flags.
+  # R CMD config also accounts for the user's/site's R Makevars settings.
+  R_CXX17=$("$R_BIN" CMD config CXX17)
+  R_CXX17STD=$("$R_BIN" CMD config CXX17STD)
+  R_CXX17FLAGS=$("$R_BIN" CMD config CXX17FLAGS)
+  R_CPPFLAGS=$("$R_BIN" CMD config CPPFLAGS)
+  R_LDFLAGS=$("$R_BIN" CMD config LDFLAGS)
+  if [ -z "$R_CXX17" ] || [ -z "$R_CXX17STD" ]; then
+    echo "ERROR: The selected R does not provide a C++17 compiler and standard flag." >&2
+    exit 1
+  fi
+
+  : > config.log
+  exec 3>>config.log
+  mac_log () {
+    printf '%s\n' "$*"
+    printf '%s\n' "$*" >&3
+  }
+  mac_log "configure: macOS library diagnostics"
+  mac_log "  uname: $UNAME_S $UNAME_M; R arch: $R_TARGET_ARCH; R_ARCH: ${R_ARCH:-<unset>}"
+  mac_log "  target: $TARGET_ARCH; CRAN_PREFIX: $CRAN_PREFIX; R: $R_BIN"
+  mac_log "  PATH: $PATH"
+  mac_log "  PKG_CONFIG: $PKG_CONFIG"
+  mac_log "  PKG_CONFIG_PATH: $PKG_CONFIG_PATH"
+  mac_log "  PKG_CONFIG_LIBDIR: ${PKG_CONFIG_LIBDIR:-<unset>}"
+  mac_log "  CXX17: $R_CXX17 $R_CXX17STD"
+  mac_log "  CXX17FLAGS: $R_CXX17FLAGS"
+  mac_log "  CPPFLAGS: $R_CPPFLAGS"
+  mac_log "  LDFLAGS: $R_LDFLAGS"
+  for rel in include/ginac/ginac.h include/cln/cln.h include/gmp.h \
+             lib/libginac.a lib/libcln.a lib/libgmp.a \
+             lib/pkgconfig/ginac.pc lib/pkgconfig/cln.pc lib/pkgconfig/gmp.pc \
+             share/pkgconfig/ginac.pc share/pkgconfig/cln.pc share/pkgconfig/gmp.pc; do
+    if [ -f "$CRAN_PREFIX/$rel" ]; then
+      mac_log "  FOUND: $CRAN_PREFIX/$rel"
+    else
+      mac_log "  MISSING: $CRAN_PREFIX/$rel"
+    fi
+  done
+  for lib in ginac cln gmp; do
+    if [ -f "$CRAN_PREFIX/lib/lib$lib.a" ] && command -v lipo >/dev/null 2>&1; then
+      archive_archs=$(lipo -archs "$CRAN_PREFIX/lib/lib$lib.a" 2>&1) || true
+      mac_log "  lib$lib.a architectures: $archive_archs"
+    fi
+  done
+  if command -v "$PKG_CONFIG" >/dev/null 2>&1; then
+    mac_log "  pkg-config executable: $(command -v "$PKG_CONFIG")"
+    mac_log "  pkg-config version: $("$PKG_CONFIG" --version)"
+    for lib in ginac cln gmp; do
+      if "$PKG_CONFIG" --exists "$lib"; then
+        mac_log "  $lib: version $("$PKG_CONFIG" --modversion "$lib"); prefix $("$PKG_CONFIG" --variable=prefix "$lib")"
+      else
+        mac_log "  $lib: NOT FOUND by pkg-config"
+        "$PKG_CONFIG" --print-errors --exists "$lib" >&3 2>&1 || true
+      fi
+    done
+  else
+    mac_log "  pkg-config executable: NOT FOUND; trying CRAN headers/static archives directly."
+  fi
+
+  PROBE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/finitization-configure.XXXXXX")
+  trap 'rm -rf "$PROBE_DIR"' 0
+  trap 'exit 1' 1 2 3 15
+  cat > "$PROBE_DIR/conftest.cpp" <<'EOF'
+#include <ginac/ginac.h>
+#include <cln/cln.h>
+#include <gmp.h>
+int main() {
+    GiNaC::symbol x("x");
+    GiNaC::ex e = GiNaC::pow(x + 1, 2).expand();
+    cln::cl_I n = cln::factorial(3);
+    mpz_t z;
+    mpz_init_set_ui(z, 7);
+    mpz_clear(z);
+    return e.is_zero() || n == 0;
+}
+EOF
+
+  # Compile AND link an executable: R shared-library links can allow unresolved
+  # symbols. Never run the executable (also works when cross compiling).
+  mac_probe () (
+    set -f
+    mac_log "configure: Testing $1"
+    mac_log "  PKG_CPPFLAGS: $PKG_CPPFLAGS"
+    mac_log "  PKG_LIBS: $PKG_LIBS"
+    printf '%s\n' "$R_CXX17 $R_CXX17STD $PKG_CPPFLAGS $R_CPPFLAGS $PKG_CXXFLAGS $R_CXX17FLAGS -c conftest.cpp" >&3
+    # Intentional word splitting for compiler commands/flags from R/pkg-config.
+    if ! $R_CXX17 $R_CXX17STD $PKG_CPPFLAGS $R_CPPFLAGS \
+         $PKG_CXXFLAGS $R_CXX17FLAGS -c "$PROBE_DIR/conftest.cpp" \
+         -o "$PROBE_DIR/conftest.o" > "$PROBE_DIR/output" 2>&1; then
+      mac_log "  C++17 compilation FAILED (see config.log)."
+      cat "$PROBE_DIR/output" >&2
+      cat "$PROBE_DIR/output" >&3
+      return 1
+    fi
+    printf '%s\n' "$R_CXX17 $R_CXX17STD $R_CXX17FLAGS $R_LDFLAGS conftest.o $PKG_LIBS -o conftest" >&3
+    if ! $R_CXX17 $R_CXX17STD $R_CXX17FLAGS $R_LDFLAGS \
+         "$PROBE_DIR/conftest.o" $PKG_LIBS -o "$PROBE_DIR/conftest" \
+         >> "$PROBE_DIR/output" 2>&1; then
+      mac_log "  C++17 linking FAILED (see config.log)."
+      cat "$PROBE_DIR/output" >&2
+      cat "$PROBE_DIR/output" >&3
+      return 1
+    fi
+    cat "$PROBE_DIR/output" >&3
+    mac_log "  C++17 compilation and linking succeeded."
+  )
+
+  # Isolate CRAN metadata from Homebrew/user metadata for this first candidate.
+  # Include private dependencies because CRAN's libraries are usually static.
+  if command -v "$PKG_CONFIG" >/dev/null 2>&1 && \
+     PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$CRAN_PC_PATH" \
+       "$PKG_CONFIG" --exists ginac cln gmp && \
+    PKG_CPPFLAGS=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$CRAN_PC_PATH" \
+      "$PKG_CONFIG" --cflags ginac cln gmp 2>>config.log) && \
+    PKG_LIBS=$(PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$CRAN_PC_PATH" \
+      "$PKG_CONFIG" --libs --static ginac cln gmp 2>>config.log); then
+    if mac_probe "CRAN pkg-config metadata ($CRAN_PREFIX)"; then
+      FOUND_SYSTEM=1
+    fi
+  fi
+
+  # No pkg-config executable/metadata is required for this fallback.
+  if [ "$FOUND_SYSTEM" -eq 0 ]; then
+    HAVE_CRAN_ARCHIVES=1
+    for rel in include/ginac/ginac.h include/cln/cln.h include/gmp.h \
+               lib/libginac.a lib/libcln.a lib/libgmp.a; do
+      [ -f "$CRAN_PREFIX/$rel" ] || HAVE_CRAN_ARCHIVES=0
+    done
+    if [ "$HAVE_CRAN_ARCHIVES" -eq 1 ]; then
+      PKG_CPPFLAGS="-I$CRAN_PREFIX/include -DNDEBUG"
+      PKG_LIBS="$CRAN_PREFIX/lib/libginac.a $CRAN_PREFIX/lib/libcln.a $CRAN_PREFIX/lib/libgmp.a"
+      if mac_probe "CRAN static archives ($CRAN_PREFIX)"; then
+        FOUND_SYSTEM=1
+      fi
+    fi
+  fi
+
+  # Retain the normal user/Homebrew pkg-config search as the next choice.
+  # Do not keep failed CRAN metadata ahead of that fallback.
+  if [ "$FOUND_SYSTEM" -eq 0 ] && command -v "$PKG_CONFIG" >/dev/null 2>&1 && \
+     PKG_CONFIG_PATH="$FALLBACK_PC_PATH" "$PKG_CONFIG" --exists ginac cln gmp && \
+     PKG_CPPFLAGS=$(PKG_CONFIG_PATH="$FALLBACK_PC_PATH" \
+       "$PKG_CONFIG" --cflags ginac cln gmp 2>>config.log) && \
+     PKG_LIBS=$(PKG_CONFIG_PATH="$FALLBACK_PC_PATH" \
+       "$PKG_CONFIG" --libs --static ginac cln gmp 2>>config.log); then
+    mac_log "  system/Homebrew PKG_CONFIG_PATH: $FALLBACK_PC_PATH"
+    if mac_probe "system/Homebrew pkg-config metadata"; then
+      FOUND_SYSTEM=1
+    fi
+  fi
+  if [ "$FOUND_SYSTEM" -eq 0 ]; then
+    mac_log "configure: No usable macOS system libraries found; see config.log."
+    PKG_CPPFLAGS="-DNDEBUG"
+    PKG_LIBS=""
+  fi
+fi
+
+# --- Preserve pkg-config discovery on Linux and other Unix systems ---------
+if [ "$OS" != macos ] && ! command -v "$PKG_CONFIG" >/dev/null 2>&1; then
   cat >&2 <<'EOM'
 ERROR: 'pkg-config' was not found.
 This package requires system development libraries for GMP, CLN, and GiNaC,
@@ -73,17 +270,26 @@ EOM
 fi
 
 # --- Preferred: system libs via pkg-config --------------------------------
-if "$PKG_CONFIG" --exists gmp cln ginac; then
+if [ "$OS" != macos ] && "$PKG_CONFIG" --exists gmp cln ginac; then
   echo "configure: Found GMP/CLN/GiNaC via pkg-config."
   PKG_CPPFLAGS=$("$PKG_CONFIG" --cflags ginac cln gmp)
   PKG_LIBS=$("$PKG_CONFIG" --libs ginac cln gmp)
-else
+  FOUND_SYSTEM=1
+fi
+
+if [ "$FOUND_SYSTEM" -eq 0 ]; then
   # --- Policy when system libs not found ----------------------------------
   # In CHECK_ENV (CRAN/check), we must NOT download; fail with an informative message.
   if [ "$CHECK_ENV" -eq 1 ]; then
     cat >&2 <<'EOM'
-ERROR: System libraries for GiNaC/CLN/GMP were not found via pkg-config.
+ERROR: No usable system libraries for GiNaC/CLN/GMP were found.
 This package requires system installations of GiNaC, CLN and GMP.
+
+On macOS, configure first checks /opt/R/<R-architecture> (arm64 or x86_64),
+then the normal pkg-config search (including Homebrew). Inspect config.log
+for missing headers/archives, architecture details and compiler/linker errors.
+Repository availability does not establish that libraries are installed on
+the CRAN builder. No libraries are downloaded during CRAN/check installs.
 
 Please install the development packages and ensure pkg-config can find them:
 
@@ -103,7 +309,8 @@ EOM
   # Outside checks: do not download unless user explicitly opts in
   if [ "$ALLOW_DOWNLOAD" != "1" ]; then
     cat >&2 <<'EOM'
-ERROR: System libraries for GiNaC/CLN/GMP were not found via pkg-config.
+ERROR: No usable system libraries for GiNaC/CLN/GMP were found.
+On macOS, inspect config.log for /opt/R discovery and compile/link diagnostics.
 
 Automatic downloading of bundled static libraries is disabled by default.
 To enable the (non-CRAN) convenience download, re-run with:
@@ -118,7 +325,9 @@ EOM
   fi
 
   # --- Optional non-CRAN fallback: download prebuilt static bundles --------
-  case "$OS:$UNAME_M" in
+  BUNDLE_ARCH=$UNAME_M
+  if [ "$OS" = macos ]; then BUNDLE_ARCH=$TARGET_ARCH; fi
+  case "$OS:$BUNDLE_ARCH" in
     linux:x86_64)
       BURL="https://github.com/bogdanoancea/finitization-linuxlibs/releases/download/v1.0.0/finitization-x86_64-gmp+cln+ginac-static.zip"
       BDIR="$PKG_ROOT/extlibs/linux/x86_64"
@@ -139,7 +348,7 @@ EOM
       BDIR="$PKG_ROOT/extlibs/macos/arm64"
       ;;
     *)
-      echo "ERROR: No prebuilt bundle available for $OS/$UNAME_M." >&2
+      echo "ERROR: No prebuilt bundle available for $OS/$BUNDLE_ARCH." >&2
       exit 1
       ;;
   esac
@@ -182,6 +391,12 @@ case "$UNAME_S" in
   MINGW*|MSYS*) PKG_LIBS="$PKG_LIBS -Wl,--gc-sections" ;;
 esac
 
+# Validate the final macOS flags too (including any opted-in vendor bundle).
+if [ "$OS" = macos ] && ! mac_probe "final macOS build flags"; then
+  echo "ERROR: GiNaC/CLN/GMP C++17 compile/link test failed; see config.log." >&2
+  exit 1
+fi
+
 # Write src/Makevars (CRAN prefers PKG_* vars)
 mkdir -p src
 cat > src/Makevars <<EOF
@@ -192,14 +407,7 @@ PKG_CXXFLAGS = $PKG_CXXFLAGS
 PKG_LIBS     = $PKG_LIBS
 EOF
 
-# Keep Makevars.win for manual Windows builds from source (CRAN will ignore if OS_type: unix)
-cat > src/Makevars.win <<EOF
-CXX_STD      = $CXXSTD
-PKG_CPPFLAGS = $PKG_CPPFLAGS
-PKG_CFLAGS   = $PKG_CFLAGS
-PKG_CXXFLAGS = $PKG_CXXFLAGS
-PKG_LIBS     = $PKG_LIBS
-EOF
+# Windows configuration is owned by configure.win. Do not overwrite it here.
 
 echo "configure: done."
 echo "  PKG_CPPFLAGS: $PKG_CPPFLAGS"
