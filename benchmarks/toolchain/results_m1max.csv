@@ -1,3 +1,4 @@
-compiler,version,T_unif_ns,T_pois_std_ns,R_pois,T_xs_ns,T_pois_inv_ns,R_inv_xs
-clang,Apple LLVM 21.0.0 (clang-2100.3.34.2),5.5944,33.4132,5.9726,1.9648,12.5889,6.4072
-gcc,16.2.0,3.7835,23.0092,6.0814,1.9820,12.4759,6.2947
+configuration,version,T_unif_ns,T_pois_std_ns,R_pois,T_xs_ns,T_pois_inv_ns,R_inv_xs
+clang-macos,Apple LLVM 21.0.0 (clang-2100.3.34.2),5.5944,33.4132,5.9726,1.9648,12.5889,6.4072
+gcc-macos,16.2.0,3.7835,23.0092,6.0814,1.9820,12.4759,6.2947
+gcc-linux-docker,14.4.0,3.2018,23.8554,7.4506,1.9812,12.4848,6.3016
