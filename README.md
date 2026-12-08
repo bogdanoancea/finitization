@@ -65,7 +65,7 @@ Once dependencies are installed, you can build and install the package from sour
     git clone https://github.com/bogdanoancea/finitization.git
     cd finitization
     R CMD build .
-    R CMD INSTALL finitization_0.1.0.tar.gz
+    R CMD INSTALL finitization_0.2.0.tar.gz
 
 Or use `devtools`:
 

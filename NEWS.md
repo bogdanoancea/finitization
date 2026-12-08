@@ -1,4 +1,4 @@
-# finitization (development version)
+# finitization 0.2.0
 
 ## Runtime check of the maximum feasible parameter space (MFPS)
 
@@ -13,6 +13,17 @@
   bounds are only computed when the check fails, and are cached for the session.
   `get<Family>MFPS()` also use the cache.
 
+## Numerical accuracy
+
+* The symbolic finitized pmf is now evaluated with 60 significant digits (GiNaC/CLN
+  arbitrary-precision floats) and then rounded to double. For small parameter values
+  the pmf is a sum of large terms that nearly cancel, and double-precision evaluation
+  left round-off noise larger than the true value, so some probabilities came out
+  negative. Results inside the MFPS are unchanged to double precision.
+* `getLogarithmicMFPS()` now returns a lower bound of 0 for every `n`. The positive
+  lower bounds reported for `n >= 4` (e.g. 0.000179 for `n = 4`) were zero crossings of
+  round-off noise, not real bounds. The upper bounds are unchanged.
+
 ## Bug fixes
 
 * The C++ code no longer sets negative finitized probabilities to 0. This hid invalid
@@ -25,12 +36,24 @@
 ## Breaking changes
 
 * Invalid input (missing arguments, non-integer `n`, `N`, `k` or `no`, parameters
-  outside `[0, 1]`, invalid `val`) now stops with an error instead of printing a
-  message and returning `NULL`.
+  outside `[0, 1]`, invalid `val` or logical flags) now stops with an error instead of
+  printing a message and returning `NULL`.
 * `theta` of the Logarithmic distribution must lie in `(0, 1)`.
 * The quantile functions return the largest support value `n` for a probability of
   exactly 1 in every family (previously only `qnegbinom()` did this explicitly).
 
-# finitization 0.0.0.9000
+## Installation
 
-* Added a `NEWS.md` file to track changes to the package.
+* `configure` now changes to the package root and, on macOS, uses the GMP, CLN and
+  GiNaC libraries that match the architecture of the R used for installation
+  (including Intel R running under Rosetta).
+
+## Tests
+
+* New tests for the MFPS check, for the removal of the clamping, for small-parameter
+  accuracy and for the error handling of invalid input. The existing tests now expect
+  errors instead of `NULL`. The suite has 163 tests with 857 expectations.
+
+# finitization 0.1.0
+
+* First CRAN submission.
