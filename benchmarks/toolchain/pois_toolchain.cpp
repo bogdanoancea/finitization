@@ -12,6 +12,9 @@
 // Build and run, e.g.:
 //   clang++ -O3 -std=c++17 pois_toolchain.cpp -o pois_clang && ./pois_clang
 //   g++-16  -O3 -std=c++17 pois_toolchain.cpp -o pois_gcc   && ./pois_gcc
+// and, for Linux on the same machine (Docker, arm64):
+//   docker run --rm -v $PWD:/w -w /w gcc:14 sh -c 'g++ -O3 -std=c++17 pois_toolchain.cpp -o /tmp/p && /tmp/p'
+// Results on an Apple M1 Max: results_m1max.csv
 #include <chrono>
 #include <cmath>
 #include <cstdint>
