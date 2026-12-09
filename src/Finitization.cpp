@@ -358,12 +358,19 @@ string Finitization::pdfToString(int val, bool tolatex) {
 
 // Exact rational value of a double (a double is m * 2^e with an integer m of at most 53 bits),
 // so that substituting the parameter does not limit the precision of the evaluation.
+// The 53-bit mantissa is split into two parts of at most 27 and 26 bits, because 'long' has
+// only 32 bits on Windows (a single 'long' would overflow there and corrupt the parameter).
 static GiNaC::numeric exactRational(double x) {
     if (x == 0.0) return GiNaC::numeric(0);
     int e;
-    const double frac = std::frexp(x, &e);                  // x = frac * 2^e, 0.5 <= |frac| < 1
-    const long m = static_cast<long>(std::ldexp(frac, 53));   // exact: |m| < 2^53
-    return GiNaC::numeric(m) * GiNaC::numeric(2).power(GiNaC::numeric(e - 53));
+    const double frac = std::frexp(std::fabs(x), &e);       // |x| = frac * 2^e, 0.5 <= frac < 1
+    const double m  = std::ldexp(frac, 53);                 // integer, 2^52 <= m < 2^53
+    const double hi = std::floor(std::ldexp(m, -26));       // < 2^27
+    const double lo = m - std::ldexp(hi, 26);               // < 2^26, exact
+    const GiNaC::numeric mant = GiNaC::numeric(static_cast<int>(hi)) * GiNaC::numeric(1 << 26)
+                              + GiNaC::numeric(static_cast<int>(lo));
+    const GiNaC::numeric r = mant * GiNaC::numeric(2).power(GiNaC::numeric(e - 53));
+    return x < 0 ? -r : r;
 }
 
 // Evaluates the symbolic pmf at x with the given number of significant digits. The parameter is
