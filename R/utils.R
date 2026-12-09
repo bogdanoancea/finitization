@@ -194,13 +194,21 @@ feasibleBounds <- function(bounds, n, params, pname, type) {
         pmf <- c_d(n, seq(0, n), c(par, params), type)
         all(is.finite(pmf) & pmf >= 0 & pmf <= 1)
     }
+    # The adjustment is meant for round-off only: never move the bound by more than about
+    # 1e-9 in relative terms (30 doublings of one ulp) or below the lower bound. If the pmf
+    # still fails the check, something else is wrong, so keep the computed bound.
+    computed <- upper
     step <- .Machine$double.eps * upper
-    for (i in seq_len(64L)) {
-        if (ok(upper)) break
+    for (i in seq_len(30L)) {
+        if (ok(upper)) {
+            bounds[2L] <- upper
+            return(bounds)
+        }
+        if (upper - step <= bounds[1L]) break
         upper <- upper - step
         step <- 2 * step
     }
-    bounds[2L] <- upper
+    bounds[2L] <- computed
     bounds
 }
 
