@@ -22,7 +22,8 @@
 # static.posix, mingw64), so the bundle matches what configure.win downloads.
 #
 # Requirements: the Rtools (or MSYS2) gcc toolchain, make, m4, curl, tar,
-# bzip2/xz, zip (or PowerShell), and python3 (needed by the GiNaC build).
+# bzip2/xz, zip (or PowerShell), and Python 3 (needed by the GiNaC build; the
+# script finds an MSYS2 or Windows Python, or installs MSYS2's with pacman).
 # In a stand-alone MSYS2 UCRT64 shell these can be installed with
 #   pacman -S --needed make m4 curl tar bzip2 xz zip python \
 #                      mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-pkgconf
@@ -81,6 +82,45 @@ if ! "${CXX}" "${TESTDIR}/t.cpp" -o "${TESTDIR}/t_cpp.exe" || ! "${TESTDIR}/t_cp
 fi
 rm -rf "${TESTDIR}"
 echo "Compiler check passed."
+
+# ---- Python (needed only to build GiNaC) --------------------------------------
+# Looks for PYTHON (if set), then python3/python in the MSYS2/Rtools PATH, then a
+# Windows installation (py launcher or the usual install folders). If none works
+# and pacman is available, installs MSYS2's python (skip with AUTO_INSTALL_PYTHON=0).
+py_works () { [ -n "$1" ] && "$1" -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; }
+find_python () {
+  local c
+  for c in "${PYTHON:-}" "$(command -v python3 2>/dev/null)" "$(command -v python 2>/dev/null)" \
+           "${TC_PREFIX}/bin/python3.exe" /usr/bin/python3 /usr/bin/python; do
+    if py_works "$c"; then echo "$c"; return 0; fi
+  done
+  if command -v py >/dev/null 2>&1; then
+    c="$(py -3 -c 'import sys; print(sys.executable)' 2>/dev/null | tr -d '\r')"
+    [ -n "$c" ] && command -v cygpath >/dev/null 2>&1 && c="$(cygpath -u "$c")"
+    if py_works "$c"; then echo "$c"; return 0; fi
+  fi
+  for c in /c/Users/*/AppData/Local/Programs/Python/Python3*/python.exe \
+           "/c/Program Files/Python3"*/python.exe /c/Python3*/python.exe; do
+    if py_works "$c"; then echo "$c"; return 0; fi
+  done
+  return 1
+}
+if ! PYTHON="$(find_python)"; then
+  if [ "${AUTO_INSTALL_PYTHON:-1}" = "1" ] && command -v pacman >/dev/null 2>&1; then
+    echo "Python 3 not found; installing MSYS2's python with pacman (needed only to build GiNaC)."
+    pacman -S --needed --noconfirm python || pacman -Sy --needed --noconfirm python
+    hash -r
+  fi
+  if ! PYTHON="$(find_python)"; then
+    echo "ERROR: GiNaC needs Python 3 to build, and none was found." >&2
+    echo "Install it (in this shell: pacman -S python, or from python.org)," >&2
+    echo "or point the script to it: PYTHON=/c/path/to/python.exe bash tools/build-winlibs.sh" >&2
+    exit 1
+  fi
+fi
+export PYTHON
+export PATH="$(dirname "${PYTHON}"):${PATH}"
+echo "Python: ${PYTHON} ($("${PYTHON}" --version 2>&1))"
 
 ROOT="$(pwd)/winlibs-build"
 SRC="${ROOT}/src"
@@ -149,18 +189,22 @@ fi
 
 # ---- CLN -------------------------------------------------------------------
 CURRENT="cln-${CLN_VERSION}"
+if [ "${REBUILD:-0}" != "1" ] && [ -f "${STAGE}/lib/libcln.a" ] && [ -f "${STAGE}/lib/pkgconfig/cln.pc" ]; then
+  echo "CLN already built in ${STAGE}; skipping (set REBUILD=1 to rebuild)."
+else
 fetch "cln-${CLN_VERSION}.tar.bz2" "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/c/cln/cln_${CLN_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSION}.tar.bz2"
 ( cd "${SRC}/cln-${CLN_VERSION}" && \
   ./configure "${COMMON[@]}" --with-gmp="${STAGE}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
   make -j"${JOBS}" && make install )
+fi
 
 # ---- GiNaC -----------------------------------------------------------------
 CURRENT="ginac-${GINAC_VERSION}"
 fetch "ginac-${GINAC_VERSION}.tar.bz2" "https://www.ginac.de/ginac-${GINAC_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/g/ginac/ginac_${GINAC_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/ginac-${GINAC_VERSION}"; tar -C "${SRC}" -xf "${SRC}/ginac-${GINAC_VERSION}.tar.bz2"
 ( cd "${SRC}/ginac-${GINAC_VERSION}" && \
-  ./configure "${COMMON[@]}" --disable-rpath CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
+  ./configure "${COMMON[@]}" --disable-rpath PYTHON="${PYTHON}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
   make -C ginac -j"${JOBS}" && make -C ginac install && \
   { make install-pkgconfigDATA 2>/dev/null || install -m 644 ginac.pc "${STAGE}/lib/pkgconfig/"; } )
 
