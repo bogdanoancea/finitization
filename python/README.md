@@ -70,6 +70,12 @@ Errors raised by R (for example a parameter outside the MFPS) become
 `finitization.FinitizationError` exceptions with the R message, and R
 warnings become Python `RuntimeWarning`s.
 
+## MATLAB
+
+The module `finitization.matlab_bridge` is the entry point used by the MATLAB
+interface in [`../matlab`](../matlab/README.md); it only repackages results in
+types MATLAB converts directly.
+
 ## Tests
 
 ```bash
