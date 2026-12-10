@@ -33,7 +33,7 @@ set -euo pipefail
 
 GMP_VERSION="${GMP_VERSION:-6.3.0}"
 CLN_VERSION="${CLN_VERSION:-1.3.7}"
-GINAC_VERSION="${GINAC_VERSION:-1.8.9}"
+GINAC_VERSION="${GINAC_VERSION:-1.8.10}"   # ginac.de keeps only the latest release
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
 
 # ---- toolchain: ucrt64 (preferred), mingw64, or static.posix (Rtools) -----
@@ -104,9 +104,19 @@ on_error () {
 }
 trap on_error ERR
 
-fetch () {  # url file
-  [ -f "${SRC}/$2" ] || curl -fL --retry 3 -o "${SRC}/$2" "$1"
-  ( cd "${SRC}" && sha256sum "$2" | tee -a "${ROOT}/SHA256SUMS.txt" )
+fetch () {  # file url [fallback-url ...]
+  local file="$1"; shift
+  if [ ! -f "${SRC}/${file}" ]; then
+    local ok=0 u
+    for u in "$@"; do
+      echo "Downloading ${u}"
+      if curl -fL --retry 3 -o "${SRC}/${file}.part" "${u}"; then ok=1; break; fi
+      echo "  not available, trying the next source"
+    done
+    [ "${ok}" = 1 ] || { echo "ERROR: could not download ${file}" >&2; rm -f "${SRC}/${file}.part"; return 1; }
+    mv "${SRC}/${file}.part" "${SRC}/${file}"
+  fi
+  ( cd "${SRC}" && sha256sum "${file}" | tee -a "${ROOT}/SHA256SUMS.txt" )
 }
 
 # ---- GMP -------------------------------------------------------------------
@@ -132,14 +142,14 @@ Libs: -L\${libdir} -lgmp
 EOP
 else
   CURRENT="gmp-${GMP_VERSION}"
-  fetch "https://gmplib.org/download/gmp/gmp-${GMP_VERSION}.tar.xz" "gmp-${GMP_VERSION}.tar.xz"
+  fetch "gmp-${GMP_VERSION}.tar.xz" "https://gmplib.org/download/gmp/gmp-${GMP_VERSION}.tar.xz" "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz"
   rm -rf "${SRC}/gmp-${GMP_VERSION}"; tar -C "${SRC}" -xf "${SRC}/gmp-${GMP_VERSION}.tar.xz"
   ( cd "${SRC}/gmp-${GMP_VERSION}" && ./configure "${COMMON[@]}" --enable-cxx && make -j"${JOBS}" && make check -j"${JOBS}" && make install )
 fi
 
 # ---- CLN -------------------------------------------------------------------
 CURRENT="cln-${CLN_VERSION}"
-fetch "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2" "cln-${CLN_VERSION}.tar.bz2"
+fetch "cln-${CLN_VERSION}.tar.bz2" "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/c/cln/cln_${CLN_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSION}.tar.bz2"
 ( cd "${SRC}/cln-${CLN_VERSION}" && \
   ./configure "${COMMON[@]}" --with-gmp="${STAGE}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
@@ -147,7 +157,7 @@ rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSIO
 
 # ---- GiNaC -----------------------------------------------------------------
 CURRENT="ginac-${GINAC_VERSION}"
-fetch "https://www.ginac.de/ginac-${GINAC_VERSION}.tar.bz2" "ginac-${GINAC_VERSION}.tar.bz2"
+fetch "ginac-${GINAC_VERSION}.tar.bz2" "https://www.ginac.de/ginac-${GINAC_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/g/ginac/ginac_${GINAC_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/ginac-${GINAC_VERSION}"; tar -C "${SRC}" -xf "${SRC}/ginac-${GINAC_VERSION}.tar.bz2"
 ( cd "${SRC}/ginac-${GINAC_VERSION}" && \
   ./configure "${COMMON[@]}" --disable-rpath CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \

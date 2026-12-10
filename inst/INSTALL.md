@@ -67,8 +67,9 @@ of Rtools or a stand-alone MSYS2 UCRT64 shell:
     bash tools/build-winlibs.sh                          # build and pack a bundle
     INSTALL_TO_TOOLCHAIN=1 bash tools/build-winlibs.sh   # also install it
 
-The script downloads the three sources, builds static libraries with the
-toolchain's gcc, records SHA-256 checksums, and writes
+The script uses the GMP that ships with Rtools, downloads the CLN (1.3.7)
+and GiNaC (1.8.10, the current release) sources, builds static libraries
+with the toolchain's gcc, records SHA-256 checksums, and writes
 finitization-<toolchain>-gmp+cln+ginac-static.zip in the layout that
 configure.win expects. See the header of the script for its requirements.
 
