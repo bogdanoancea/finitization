@@ -15,6 +15,11 @@
 #
 #   bash tools/build-winlibs.sh                # build and pack a bundle
 #   INSTALL_TO_TOOLCHAIN=1 bash tools/build-winlibs.sh   # also install
+#   FORCE_TOOLCHAIN=static.posix bash tools/build-winlibs.sh   # pick toolchain
+#   BUILD_GMP=1 bash tools/build-winlibs.sh    # build GMP instead of using Rtools'
+#
+# The toolchain is chosen in the same order as configure.win (ucrt64,
+# static.posix, mingw64), so the bundle matches what configure.win downloads.
 #
 # Requirements: the Rtools (or MSYS2) gcc toolchain, make, m4, curl, tar,
 # bzip2/xz, zip (or PowerShell), and python3 (needed by the GiNaC build).
@@ -37,9 +42,45 @@ elif [ -x /x86_64-w64-mingw32.static.posix/bin/gcc ]; then TOOLCHAIN=static.posi
 elif [ -x /mingw64/bin/gcc ];                         then TOOLCHAIN=mingw64;      TC_PREFIX=/mingw64
 else echo "No MinGW gcc found under /ucrt64, /x86_64-w64-mingw32.static.posix or /mingw64." >&2; exit 1
 fi
-TOOLCHAIN="${FORCE_TOOLCHAIN:-$TOOLCHAIN}"
+# FORCE_TOOLCHAIN=static.posix|ucrt64|mingw64 overrides the choice above.
+case "${FORCE_TOOLCHAIN:-}" in
+  "") : ;;
+  ucrt64)       TOOLCHAIN=ucrt64;       TC_PREFIX=/ucrt64 ;;
+  mingw64)      TOOLCHAIN=mingw64;      TC_PREFIX=/mingw64 ;;
+  static.posix) TOOLCHAIN=static.posix; TC_PREFIX=/x86_64-w64-mingw32.static.posix ;;
+  *) echo "Unknown FORCE_TOOLCHAIN=${FORCE_TOOLCHAIN}" >&2; exit 1 ;;
+esac
+
+# Same environment as configure.win: MinGW mode, chosen toolchain first in PATH.
+export MSYSTEM=UCRT64
+export MSYS2_PATH_TYPE=inherit
 export PATH="${TC_PREFIX}/bin:/usr/bin:${PATH}"
-echo "Toolchain: ${TOOLCHAIN} (${TC_PREFIX}); gcc $(gcc -dumpversion)"
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH CPPFLAGS LDFLAGS
+
+# Use the toolchain's compilers explicitly (configure would otherwise look for
+# x86_64-w64-mingw32-gcc first, which Rtools does not have).
+export CC="${TC_PREFIX}/bin/gcc"
+export CXX="${TC_PREFIX}/bin/g++"
+export AR="${TC_PREFIX}/bin/ar"
+export RANLIB="${TC_PREFIX}/bin/ranlib"
+export NM="${TC_PREFIX}/bin/nm"
+echo "Toolchain: ${TOOLCHAIN} (${TC_PREFIX})"
+echo "CC:  ${CC} ($("${CC}" -dumpversion 2>&1))"
+echo "CXX: ${CXX} ($("${CXX}" -dumpversion 2>&1))"
+echo "uname: $(uname -s)   MSYSTEM: ${MSYSTEM}"
+
+# Sanity check: can the compilers build and run a program?
+TESTDIR="$(mktemp -d)"
+printf 'int main(void){return 0;}\n' > "${TESTDIR}/t.c"
+printf '#include <string>\nint main(){std::string s("x");return (int)s.size()-1;}\n' > "${TESTDIR}/t.cpp"
+if ! "${CC}" "${TESTDIR}/t.c" -o "${TESTDIR}/t_c.exe" || ! "${TESTDIR}/t_c.exe"; then
+  echo "ERROR: ${CC} cannot build or run a C program. Try FORCE_TOOLCHAIN=static.posix (or ucrt64)." >&2; exit 1
+fi
+if ! "${CXX}" "${TESTDIR}/t.cpp" -o "${TESTDIR}/t_cpp.exe" || ! "${TESTDIR}/t_cpp.exe"; then
+  echo "ERROR: ${CXX} cannot build or run a C++ program. Try FORCE_TOOLCHAIN=static.posix (or ucrt64)." >&2; exit 1
+fi
+rm -rf "${TESTDIR}"
+echo "Compiler check passed."
 
 ROOT="$(pwd)/winlibs-build"
 SRC="${ROOT}/src"
@@ -51,17 +92,53 @@ export CXXFLAGS="-O2 -std=gnu++17"
 export PKG_CONFIG_PATH="${STAGE}/lib/pkgconfig"
 COMMON=(--prefix="${STAGE}" --enable-static --disable-shared --host=x86_64-w64-mingw32 --build=x86_64-w64-mingw32)
 
+# On failure, show the end of the config.log of the step that failed.
+CURRENT=""
+on_error () {
+  echo "" >&2
+  echo "==== build failed in: ${CURRENT:-setup} ====" >&2
+  if [ -n "${CURRENT}" ] && [ -f "${SRC}/${CURRENT}/config.log" ]; then
+    echo "---- last 40 lines of ${SRC}/${CURRENT}/config.log ----" >&2
+    tail -n 40 "${SRC}/${CURRENT}/config.log" >&2
+  fi
+}
+trap on_error ERR
+
 fetch () {  # url file
   [ -f "${SRC}/$2" ] || curl -fL --retry 3 -o "${SRC}/$2" "$1"
   ( cd "${SRC}" && sha256sum "$2" | tee -a "${ROOT}/SHA256SUMS.txt" )
 }
 
 # ---- GMP -------------------------------------------------------------------
-fetch "https://gmplib.org/download/gmp/gmp-${GMP_VERSION}.tar.xz" "gmp-${GMP_VERSION}.tar.xz"
-rm -rf "${SRC}/gmp-${GMP_VERSION}"; tar -C "${SRC}" -xf "${SRC}/gmp-${GMP_VERSION}.tar.xz"
-( cd "${SRC}/gmp-${GMP_VERSION}" && ./configure "${COMMON[@]}" --enable-cxx && make -j"${JOBS}" && make check -j"${JOBS}" && make install )
+# Rtools already ships a static GMP in its toolchain; use it unless
+# BUILD_GMP=1 is set (or the toolchain has none).
+if [ "${BUILD_GMP:-0}" != "1" ] && [ -f "${TC_PREFIX}/lib/libgmp.a" ] && [ -f "${TC_PREFIX}/include/gmp.h" ]; then
+  echo "Using the toolchain's GMP: ${TC_PREFIX}/lib/libgmp.a"
+  mkdir -p "${STAGE}/lib/pkgconfig" "${STAGE}/include"
+  cp "${TC_PREFIX}/include/gmp.h" "${STAGE}/include/"
+  [ -f "${TC_PREFIX}/include/gmpxx.h" ] && cp "${TC_PREFIX}/include/gmpxx.h" "${STAGE}/include/"
+  cp "${TC_PREFIX}/lib/libgmp.a" "${STAGE}/lib/"
+  [ -f "${TC_PREFIX}/lib/libgmpxx.a" ] && cp "${TC_PREFIX}/lib/libgmpxx.a" "${STAGE}/lib/"
+  GMP_VERSION="$(sed -n 's/^#define __GNU_MP_VERSION[ \t]*\([0-9]*\).*/\1/p' "${STAGE}/include/gmp.h").$(sed -n 's/^#define __GNU_MP_VERSION_MINOR[ \t]*\([0-9]*\).*/\1/p' "${STAGE}/include/gmp.h").$(sed -n 's/^#define __GNU_MP_VERSION_PATCHLEVEL[ \t]*\([0-9]*\).*/\1/p' "${STAGE}/include/gmp.h")"
+  cat > "${STAGE}/lib/pkgconfig/gmp.pc" <<EOP
+prefix=${STAGE}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+Name: GNU MP
+Description: GNU Multiple Precision Arithmetic Library
+Version: ${GMP_VERSION}
+Cflags: -I\${includedir}
+Libs: -L\${libdir} -lgmp
+EOP
+else
+  CURRENT="gmp-${GMP_VERSION}"
+  fetch "https://gmplib.org/download/gmp/gmp-${GMP_VERSION}.tar.xz" "gmp-${GMP_VERSION}.tar.xz"
+  rm -rf "${SRC}/gmp-${GMP_VERSION}"; tar -C "${SRC}" -xf "${SRC}/gmp-${GMP_VERSION}.tar.xz"
+  ( cd "${SRC}/gmp-${GMP_VERSION}" && ./configure "${COMMON[@]}" --enable-cxx && make -j"${JOBS}" && make check -j"${JOBS}" && make install )
+fi
 
 # ---- CLN -------------------------------------------------------------------
+CURRENT="cln-${CLN_VERSION}"
 fetch "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2" "cln-${CLN_VERSION}.tar.bz2"
 rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSION}.tar.bz2"
 ( cd "${SRC}/cln-${CLN_VERSION}" && \
@@ -69,6 +146,7 @@ rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSIO
   make -j"${JOBS}" && make install )
 
 # ---- GiNaC -----------------------------------------------------------------
+CURRENT="ginac-${GINAC_VERSION}"
 fetch "https://www.ginac.de/ginac-${GINAC_VERSION}.tar.bz2" "ginac-${GINAC_VERSION}.tar.bz2"
 rm -rf "${SRC}/ginac-${GINAC_VERSION}"; tar -C "${SRC}" -xf "${SRC}/ginac-${GINAC_VERSION}.tar.bz2"
 ( cd "${SRC}/ginac-${GINAC_VERSION}" && \
@@ -77,6 +155,7 @@ rm -rf "${SRC}/ginac-${GINAC_VERSION}"; tar -C "${SRC}" -xf "${SRC}/ginac-${GINA
   { make install-pkgconfigDATA 2>/dev/null || install -m 644 ginac.pc "${STAGE}/lib/pkgconfig/"; } )
 
 # ---- check and pack ----------------------------------------------------------
+CURRENT=""
 for f in libgmp.a libcln.a libginac.a; do
   [ -f "${STAGE}/lib/${f}" ] || { echo "Missing ${STAGE}/lib/${f}" >&2; exit 1; }
 done
