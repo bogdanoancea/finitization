@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finitization"
+version = "0.2.0"
+description = "Python interface to the R package finitization (moment-preserving finitization of power-series distributions), via rpy2"
+readme = "README.md"
+license = "GPL-2.0-or-later"
+authors = [{name = "Bogdan Oancea"}]
+requires-python = ">=3.9"
+dependencies = ["rpy2>=3.5", "numpy", "pandas"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/bogdanoancea/finitization"
+
+[tool.setuptools.packages.find]
+where = ["src"]
