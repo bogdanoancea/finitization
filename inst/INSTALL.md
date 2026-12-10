@@ -40,46 +40,37 @@ Build as usual:
     R CMD INSTALL finitization_*.tar.gz
 
   -----------------------------------------------
-  Windows (Manual Source Build -- Outside CRAN)
+  Windows (source build -- outside CRAN)
   -----------------------------------------------
 
-CRAN Windows builders do not provide CLN or GiNaC. Manual compilation is
-required.
-
-1.  Install Rtools (UCRT toolchain).
-2.  Open the MSYS2 UCRT64 shell.
-
-Install required packages:
-
-    pacman -Syu
-    pacman -S --needed mingw-w64-ucrt-x86_64-toolchain
-    pacman -S --needed mingw-w64-ucrt-x86_64-pkgconf
-    pacman -S --needed mingw-w64-ucrt-x86_64-gmp
-
-Download and compile CLN:
-
-    wget https://www.ginac.de/CLN/cln-1.3.7.tar.bz2
-    tar xf cln-1.3.7.tar.bz2
-    cd cln-1.3.7
-    ./configure --prefix=/ucrt64
-    make
-    make install
-
-Download and compile GiNaC:
-
-    wget https://www.ginac.de/ginac-1.8.9.tar.bz2
-    tar xf ginac-1.8.9.tar.bz2
-    cd ginac-1.8.9
-    ./configure --prefix=/ucrt64
-    make
-    make install
-
-Ensure that /ucrt64/include and /ucrt64/lib are visible to the compiler.
-
-Build and install:
+CRAN Windows builders do not provide CLN or GiNaC, and the package is not
+built for Windows on CRAN. Source builds on Windows need Rtools (UCRT
+toolchain) and nothing else:
 
     R CMD build finitization
     R CMD INSTALL finitization_*.tar.gz
+
+At install time configure.win first looks for GMP, CLN and GiNaC with
+pkg-config in the active toolchain. If they are not found, it downloads a
+prebuilt static bundle (GMP 6.3.0, CLN 1.3.7, GiNaC 1.8.9) for that
+toolchain from
+
+    https://github.com/bogdanoancea/finitization-winlibs/releases
+
+and links against it. No manual compilation is needed.
+
+To build the libraries yourself -- to reproduce or update the bundle, or to
+install them into the toolchain so that pkg-config finds them -- run the
+script tools/build-winlibs.sh (in the GitHub repository) from an MSYS2 shell
+of Rtools or a stand-alone MSYS2 UCRT64 shell:
+
+    bash tools/build-winlibs.sh                          # build and pack a bundle
+    INSTALL_TO_TOOLCHAIN=1 bash tools/build-winlibs.sh   # also install it
+
+The script downloads the three sources, builds static libraries with the
+toolchain's gcc, records SHA-256 checksums, and writes
+finitization-<toolchain>-gmp+cln+ginac-static.zip in the layout that
+configure.win expects. See the header of the script for its requirements.
 
 ------------------------------------------------------------------------
 
