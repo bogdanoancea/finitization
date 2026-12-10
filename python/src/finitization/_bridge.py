@@ -10,12 +10,17 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import rpy2.robjects as ro
 import warnings
 
-from rpy2.robjects import numpy2ri, pandas2ri
-from rpy2.robjects.conversion import localconverter
-from rpy2.robjects.packages import PackageNotInstalledError, importr
+from ._rhome import ensure_r_home
+
+ensure_r_home()     # before rpy2 starts R: find R even if it is not on the PATH
+
+import rpy2.robjects as ro  # noqa: E402
+
+from rpy2.robjects import numpy2ri, pandas2ri  # noqa: E402
+from rpy2.robjects.conversion import localconverter  # noqa: E402
+from rpy2.robjects.packages import PackageNotInstalledError, importr  # noqa: E402
 
 
 class FinitizationError(ValueError):

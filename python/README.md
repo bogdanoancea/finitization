@@ -17,8 +17,11 @@ random number generator, so `set_seed(s)` in Python gives the same draws as
   `remotes::install_github("bogdanoancea/finitization")`.
 * Python >= 3.9, with `rpy2`, `numpy` and `pandas` (installed automatically).
 
-rpy2 finds R through `R_HOME` or the `R` executable on the `PATH`; set
-`R_HOME` if you have several R installations.
+rpy2 finds R through `R_HOME` or the `R` executable on the `PATH`. When
+neither is available (for example in programs started from a desktop
+launcher, which do not inherit the shell `PATH`), the package looks for R in
+the standard installation places and sets `R_HOME` itself. Set `R_HOME` if
+you have several R installations or R is installed elsewhere.
 
 ## Installation
 
