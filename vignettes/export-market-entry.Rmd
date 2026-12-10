@@ -1,0 +1,141 @@
+---
+title: "Entry into Export Markets"
+author: "Bogdan Oancea"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    theme: cosmo
+vignette: >
+  %\VignetteIndexEntry{Entry into Export Markets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This vignette reproduces the international-trade application of the paper
+(Section 6.3, Table 14). It uses a finitized distribution for the number of
+new export markets a firm enters per year and shows both what finitization
+preserves and where it does not help.
+
+## The economic question
+
+How many foreign markets do exporters serve, and how does the extensive margin
+of a country's exports build up over time? In models with heterogeneous firms
+and sunk entry costs, firms enter destinations gradually and exit frequently
+(Melitz 2003; Das, Roberts and Tybout 2007; Albornoz et al. 2012), and new
+exporters typically start with one market and expand slowly (Eaton, Eslava,
+Kugler and Tybout 2008).
+
+We use a reduced-form version of this process. Each year a firm enters $K$
+new destinations, with $K$ Poisson with mean $\lambda$, but at most $n$ per
+year because of entry costs and limited managerial capacity. Each market it
+serves is abandoned with probability $\delta$ per year. Starting as a
+non-exporter, we compute the exact distribution of the number of markets
+served after $T$ years. The calibration is illustrative.
+
+```{r calibration}
+library(finitization)
+T_years <- 10    # horizon
+delta   <- 0.3   # annual probability of leaving a market
+M       <- 80    # largest number of markets kept in the recursion
+```
+
+## The distribution of markets served
+
+The recursion applies binomial survival of the markets served and then adds
+the new entries, by convolution with the entry distribution $P(K = k)$.
+
+```{r recursion}
+markets_after <- function(pK) {
+  p <- c(1, rep(0, M))                       # a non-exporter in year 0
+  for (t in seq_len(T_years)) {
+    q <- rep(0, M + 1)                       # markets that survive the year
+    for (m in 0:M) if (p[m + 1] > 0)
+      q[1:(m + 1)] <- q[1:(m + 1)] + p[m + 1] * stats::dbinom(0:m, m, 1 - delta)
+    r <- rep(0, M + 1)                       # plus new entries
+    for (k in seq_along(pK) - 1) if (pK[k + 1] > 0)
+      r[(k + 1):(M + 1)] <- r[(k + 1):(M + 1)] + pK[k + 1] * q[1:(M + 1 - k)]
+    p <- r
+  }
+  p
+}
+
+summarise_markets <- function(p) {
+  x <- seq_along(p) - 1
+  mu <- sum(x * p)
+  c(mean = mu, sd = sqrt(sum(x^2 * p) - mu^2),
+    non_exporters = p[1], three_or_more = sum(p[x >= 3]))
+}
+```
+
+The benchmark uses the unbounded Poisson entry distribution; truncation,
+capping and finitization put the entries on $\{0, \dots, n\}$.
+
+```{r entry-distributions}
+entry_distributions <- function(lambda, n) {
+  pt <- stats::dpois(0:n, lambda)
+  pb <- stats::dpois(0:40, lambda)
+  list(benchmark = pb / sum(pb),
+       truncated = pt / sum(pt),
+       capped    = c(pt[1:n], 1 - sum(pt[1:n])),
+       finitized = finitization::dpois(n, lambda)$prob)
+}
+```
+
+## Results
+
+```{r results}
+results <- do.call(rbind, lapply(c(0.5, 0.8), function(lambda)
+  do.call(rbind, lapply(2:3, function(n) {
+    r <- t(sapply(entry_distributions(lambda, n),
+                  function(pK) summarise_markets(markets_after(pK))))
+    data.frame(lambda = lambda, n = n, model = rownames(r), r, row.names = NULL)
+  }))))
+knitr::kable(results, digits = c(1, 0, 0, 3, 3, 4, 4))
+```
+
+The mean and standard deviation of the number of markets served, which
+determine the extensive margin of aggregate exports and its dispersion across
+firms, are linear and quadratic functionals of the entry counts, so the
+finitized model reproduces them exactly for $n \ge 2$. With $\lambda = 0.8$
+and $n = 2$, truncation understates both by about 15%, and capping by 7% and
+11%. The share of firms in three or more markets is also close to the
+benchmark under finitization.
+
+## Where finitization does not help
+
+The share of non-exporters depends on the probability of no entry,
+$P(K = 0)$, which finitization does not preserve:
+
+```{r p0}
+c(poisson = stats::dpois(0, 0.8), finitized = finitization::dpois(2, 0.8)$prob[1])
+```
+
+The finitized distribution of order 2 puts more mass on $K = 0$ than the
+Poisson, so it overstates the share of non-exporters after ten years (about
+9.2% against 7.5%); capping, which keeps $P(K = 0)$ unchanged, is closer.
+With $n = 3$ all bounded models are closer to the benchmark. When the quantity
+of interest is the probability of a particular count rather than a moment,
+the choice of $n$ should be checked against the benchmark, as here.
+
+## References
+
+Albornoz, F., Calvo Pardo, H. F., Corcos, G., and Ornelas, E. (2012).
+Sequential exporting. *Journal of International Economics*, 88(1), 17--31.
+
+Das, S., Roberts, M. J., and Tybout, J. R. (2007). Market entry costs, producer
+heterogeneity, and export dynamics. *Econometrica*, 75(3), 837--873.
+
+Eaton, J., Eslava, M., Kugler, M., and Tybout, J. (2008). The margins of entry
+into export markets: Evidence from Colombia. In E. Helpman, D. Marin, and
+T. Verdier (Eds.), *The Organization of Firms in a Global Economy*
+(pp. 231--272). Harvard University Press.
+
+Melitz, M. J. (2003). The impact of trade on intra-industry reallocations and
+aggregate industry productivity. *Econometrica*, 71(6), 1695--1725.

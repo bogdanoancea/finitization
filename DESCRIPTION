@@ -26,7 +26,8 @@ Suggests:
     rmarkdown,
     extraDistr,
     truncdist,
-    ggplot2
+    ggplot2,
+    expsmooth
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 LinkingTo: Rcpp

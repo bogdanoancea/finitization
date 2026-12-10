@@ -1,0 +1,152 @@
+---
+title: "Job Search with Random Offer Arrivals"
+author: "Bogdan Oancea"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    theme: cosmo
+vignette: >
+  %\VignetteIndexEntry{Job Search with Random Offer Arrivals}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This vignette reproduces the labor-economics application of the paper
+(Section 6.1, Table 12). It shows how a finitized distribution can be used as a
+bounded, moment-preserving model of a count-valued shock in a dynamic economic
+model, and compares it with truncation and capping.
+
+## The economic question
+
+How long do unemployed workers search, and which wages do they accept, when
+job offers arrive at random? We use the sequential search model of McCall
+(1970) in discrete time. Each month an unemployed worker receives $K$ job
+offers, where $K$ is Poisson with mean $\lambda$, but can evaluate at most $n$
+of them (search effort and time are limited, and a model solved on a computer
+needs a finite number of outcomes). Wages are independent draws from a
+lognormal distribution $F$; the worker accepts the best offer if it exceeds the
+reservation wage $R$, and a job ends with probability $s$ per month.
+
+With discount factor $\beta$ and flow value of unemployment $b$, the
+reservation wage solves
+
+$$
+R = b + \frac{\beta}{1-\beta(1-s)} \sum_{k\ge 1} P(K=k)
+    \int_R^{\infty} \left[1 - F(w)^k\right] dw ,
+$$
+
+and the expected duration of unemployment is $1/h$, where
+$h = \sum_{k \ge 1} P(K=k)\,[1 - F(R)^k]$ is the monthly exit hazard.
+
+## Calibration
+
+The calibration is illustrative: a 5% annual discount rate, a monthly
+separation rate of 2%, log wage offers $N(0, 0.4^2)$, a flow value of
+unemployment of 0.4, and monthly offer arrival rates of 0.5 and 0.8.
+
+```{r calibration}
+library(finitization)
+beta  <- 0.95^(1/12)   # monthly discount factor
+s     <- 0.02          # monthly job separation rate
+b     <- 0.4           # flow value of unemployment
+mu    <- 0             # log wage offers ~ N(mu, sigma^2)
+sigma <- 0.4
+```
+
+## Solving the model
+
+The model needs only the distribution of the number of offers, $P(K = k)$.
+We solve it for a given distribution with a one-dimensional root search.
+
+```{r solver}
+Fw <- function(w) plnorm(w, mu, sigma)
+Eplus <- function(k, R) integrate(function(w) 1 - Fw(w)^k, R, Inf)$value
+
+solve_search <- function(p) {
+  k <- seq_along(p) - 1
+  keep <- which(p > 0 & k > 0)
+  g <- function(R) R - b - beta / (1 - beta * (1 - s)) *
+    sum(vapply(keep, function(i) p[i] * Eplus(k[i], R), 0))
+  R <- uniroot(g, c(b, 20), tol = 1e-12)$root
+  h <- sum(vapply(keep, function(i) p[i] * (1 - Fw(R)^k[i]), 0))
+  c(reservation_wage = R, duration_months = 1 / h)
+}
+```
+
+The benchmark uses the unbounded Poisson distribution (its support is cut at
+60 offers, where the remaining probability is negligible). The three bounded
+alternatives put the number of offers on $\{0, \dots, n\}$: truncation
+renormalizes the Poisson probabilities, capping moves the tail mass to $n$,
+and finitization uses `finitization::dpois()`.
+
+```{r offer-distributions}
+offer_distributions <- function(lambda, n) {
+  pt <- stats::dpois(0:n, lambda)
+  pb <- stats::dpois(0:60, lambda)
+  list(benchmark = pb / sum(pb),
+       truncated = pt / sum(pt),
+       capped    = c(pt[1:n], 1 - sum(pt[1:n])),
+       finitized = finitization::dpois(n, lambda)$prob)
+}
+```
+
+Note that the finitized Poisson distribution exists only for $\lambda \le 1$
+(its maximum feasible parameter space); `getPoissonMFPS(n)` returns this
+range.
+
+```{r mfps}
+getPoissonMFPS(2)
+```
+
+## Results
+
+```{r results}
+results <- do.call(rbind, lapply(c(0.5, 0.8), function(lambda)
+  do.call(rbind, lapply(2:3, function(n) {
+    r <- t(sapply(offer_distributions(lambda, n), solve_search))
+    data.frame(lambda = lambda, n = n, model = rownames(r), r, row.names = NULL)
+  }))))
+bench <- results[results$model == "benchmark", ]
+idx <- match(paste(results$lambda, results$n), paste(bench$lambda, bench$n))
+results$R_error_pct <- 100 * (results$reservation_wage / bench$reservation_wage[idx] - 1)
+results$duration_error_pct <- 100 * (results$duration_months / bench$duration_months[idx] - 1)
+knitr::kable(results, digits = c(1, 0, 0, 4, 2, 3, 3))
+```
+
+With at most two offers per month, truncation lowers the reservation wage by
+1.4% ($\lambda = 0.5$) and 2.7% ($\lambda = 0.8$) and lengthens unemployment
+by 1.5% and 3.1%, because it lowers the expected number of offers. Capping
+reduces these errors. The finitized distribution reproduces the benchmark to
+within 0.01% for the reservation wage and 0.1% for the duration, and with
+$n = 3$ to about six digits.
+
+## Why finitization works here
+
+Write $q = 1 - F(R)$. Since
+$1 - (1-q)^k = \sum_{j \ge 1} (-1)^{j+1} \binom{k}{j} q^j$, the exit hazard is
+
+$$
+h = \sum_{j \ge 1} (-1)^{j+1}\, E\left[\binom{K}{j}\right] q^j ,
+$$
+
+a series in the factorial moments of $K$. A finitized distribution of order
+$n$ has the first $n$ moments, and hence the first $n$ factorial moments, of
+the Poisson distribution, so its hazard differs from the benchmark only by
+terms of order $q^{n+1}$. The same holds for the integral in the equation for
+$R$. Truncation and capping already change the first term, the mean number of
+offers.
+
+## References
+
+McCall, J. J. (1970). Economics of information and job search. *The Quarterly
+Journal of Economics*, 84(1), 113--126.
+
+Rogerson, R., Shimer, R., and Wright, R. (2005). Search-theoretic models of the
+labor market: A survey. *Journal of Economic Literature*, 43(4), 959--988.
