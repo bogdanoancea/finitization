@@ -86,6 +86,18 @@ To run tests:
     dpois(4, 0.5, c(0,1,3))
     dpois(4, 0.5, c(0,1,3), log = TRUE)
 
+## Python interface
+
+A thin Python wrapper in [`python/`](python/) calls this R package through
+rpy2, so Python users get the same functions and identical results without a
+second implementation:
+
+    import finitization as fin
+    fin.dpois(4, theta=0.5, val=[0, 1, 3])
+
+See [`python/README.md`](python/README.md) for installation and the full
+list of functions.
+
 ## Note to CRAN Reviewers
 
 This package depends on the external libraries GMP, CLN, and GiNaC for
