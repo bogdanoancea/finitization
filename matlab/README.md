@@ -34,9 +34,27 @@ addpath('/path/to/finitization/matlab');
 
 `ExecutionMode = 'OutOfProcess'` runs Python, and therefore R, in a separate
 process. It is recommended because R and MATLAB then cannot clash over shared
-libraries; if R needs restarting, call `terminate(pyenv)`. If rpy2 cannot find
-R, set `R_HOME` before starting MATLAB, or with
-`setenv('R_HOME', ...)` before the first call.
+libraries; if R needs restarting, call `terminate(pyenv)`.
+
+`pyenv` needs the full path to the Python executable (MATLAB does not expand
+`~`). To find it, run `python3 -c "import sys; print(sys.executable)"` in a
+terminal, using the Python where you installed the package.
+
+### Finding R
+
+MATLAB started from the Dock or Start menu does not see the terminal's
+`PATH`, so it may not find the `R` executable. The Python package then looks
+for R in the standard places (the CRAN installer and Homebrew on macOS,
+`/usr/lib/R` and similar on Linux, the registry and `Program Files` on
+Windows) and sets `R_HOME` itself. If R is installed somewhere else, set
+`R_HOME` before the first call, for example
+
+```matlab
+setenv('R_HOME', '/Library/Frameworks/R.framework/Resources');   % macOS, CRAN R
+```
+
+The value is what `R RHOME` prints in a terminal. With
+`ExecutionMode = 'OutOfProcess'`, call `terminate(pyenv)` after changing it.
 
 ## Usage
 
