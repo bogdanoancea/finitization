@@ -98,6 +98,13 @@ second implementation:
 See [`python/README.md`](python/README.md) for installation and the full
 list of functions.
 
+## MATLAB interface
+
+The [`matlab/`](matlab/) folder provides the same functions in MATLAB
+(`finitization.dpois(4, 0.5)`, ...). They call the Python interface through
+MATLAB's built-in Python support, so here too every result comes from this R
+package. See [`matlab/README.md`](matlab/README.md) for setup.
+
 ## Note to CRAN Reviewers
 
 This package depends on the external libraries GMP, CLN, and GiNaC for
