@@ -66,3 +66,6 @@ revdep/
 /doc/
 /Meta/
 inst/doc
+
+# Windows vendor bundle downloaded by configure.win
+/extlibs/
