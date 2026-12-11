@@ -1693,9 +1693,8 @@ list(
 
 ## Random Number Generators: Alias Method implemented in `finitization` vs. Parent Distributions
 
-The `r*` functions in **finitization** implement a hybrid approach: a simple CDF 
-ladder approach for small finitization orders (currently $n \le7$) on macOs platform
-and an **aliasing**-based generator for the rest of the cases, to produce random variates on the finite support
+The `r*` functions in **finitization** use an **aliasing**-based generator
+(the Walker--Vose alias method with a branchless alias step) on all platforms, to produce random variates on the finite support
 $\{0,\dots,n\}$ with very low constant-time cost per draw. To illustrate
 relative performance, we compare the finitized generators against their
 classical/parent generators from `stats` package and, for the
@@ -1788,52 +1787,18 @@ cat(
   sep = "\n"
 )
 ```
-## macOS–Specific Optimizations for Small Finitization Orders
-The package places strong emphasis on achieving
-platform-aware performance for random variate generation.
-The default generator uses an optimized Vose–Walker alias table with a
-16-way unrolled inner loop.  
-This method performs extremely well on Linux/Windows but
-on macOS, on both ARM64 and x86_64 architectures,the
-situation is different.  
-To address this drop in perfomance on macOS, 
-\texttt{finitization} performs an automatic switch to a
-small-support CDF ladder whenever the support size
-\[
-K = n + 1 \le K_{max}
-\], where $K_{max}$ is a constant. In the current implementation we used $K_{max} = 8$.
-During \texttt{setProbs()}, the normalized PMF is cached for small \(K\);
-\texttt{rvalues()} then builds a short CDF ladder and samples via a fully
-unrolled sequence of comparisons:
-\[
-U < F(0) \Rightarrow 0,\quad
-U < F(1) \Rightarrow 1,\quad
-\ldots,\quad
-\text{otherwise} \Rightarrow K-1.
-\].
-
-Sampling uses one uniform draw per variate and a fixed, short chain of
-predictable branches, with no indirect jumps.
-
-This solution yields substantial improvements for macOS
-for finitization orders with \(K \le K_{max}\). In our benchmarks:
-
-- Poisson: speedup \(\approx 1.87\times\)
-- Negative binomial: speedup \(\approx 13.1\times\)
-- Binomial: speedup \(\approx 3.84\times\)
-- Logarithmic: speedup \(\approx 2.36\times\)
-
-### Dispatch Logic
-
-The choice between the alias generator and the small–\(K\) CDF ladder is
-internal to the C++ backend and transparent to the user. Conceptually, the
-logic is very simple:
-
-- Let \(K = n + 1\) be the size of the finitized support \(\{0,\dots,n\}\).
-- Detect whether the code is running on an macOS architecture.
-- If \(\texttt{macOS} \,\land\, K \le K_{max}\), use a small-support CDF ladder
-  (fully unrolled).
-- Otherwise, use the Vose–Walker alias method with a 16-way unrolled loop.
+## The branchless alias step
+The generator uses a Vose–Walker alias table with a 16-way unrolled inner loop.
+Each draw takes one uniform $U$, computes the bucket $j = \lfloor KU \rfloor$ and
+the fractional part $f = KU - j$, and returns $j$ if $f$ is below the cutoff of
+bucket $j$ and the alias of $j$ otherwise. For skewed pmfs, such as the Poisson
+with a small parameter, the outcome of that comparison is hard to predict, and
+earlier versions, which took the decision with a conditional branch, lost much of
+their speed to branch mispredictions, especially on macOS. Since version 0.2.0 the
+result is read from a small table indexed by the comparison,
+$\text{pair}[2j + (f < c_j)]$, so the cost per draw is the same for every pmf and
+every platform. Earlier versions used a small-support CDF ladder on macOS to work
+around the mispredictions; with the branchless step this is no longer needed.
 
 # Session info
 
