@@ -15,13 +15,19 @@
 
 ## Faster random generation
 
-* The alias step of the sampler (used on Windows and Linux for every pmf, and on macOS for
+* The alias step of the sampler (now used on every platform; before, on macOS only for
   n >= 8) no longer branches on the alias comparison: the result is read from a small table
   indexed by the comparison. For skewed pmfs, such as the Poisson with a small parameter, that
   branch was mispredicted on a large share of draws, so the sampler was 2.5 to 3 times slower
   than for flat pmfs. The draws are bit-identical to version 0.2.0's for the same seed; only
   the speed changes (on an Apple M2, `rpois(3, 0.1, 1e6)` on the alias path: 10.3 to 3.7 ns per
   draw; `rpois(9, 0.8, 1e6)` on macOS: 9.6 to 3.7 ns per draw).
+* The small-support CDF ladder that macOS builds used for n <= 7 has been removed: with the
+  branchless alias step the alias sampler is as fast or faster on every Mac tested (by 1% on an
+  Intel Core i7-6820HQ, 5% on an Apple M1 Max and 23% on an Apple M5, for `rpois(3, 0.1, 1e6)`).
+  All platforms now use the same sampler and give the same draws for the same seed. On macOS,
+  the draws for n <= 7 therefore differ from those of earlier builds (the distribution is the
+  same).
 * The r functions no longer allocate and zero-fill a second vector of length `no`.
 * The finitized pmf is cached per (family, n, parameter values) for the session, so repeated
   calls with the same parameters skip the symbolic computation (about 0.1 ms per call for the

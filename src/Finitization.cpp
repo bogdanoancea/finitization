@@ -18,48 +18,6 @@ using namespace std;
 #endif
 #endif
 
-static const int K_LADDER_MAX = 8;
-
-#if defined(_MSC_VER)
-#define FORCEINLINE __forceinline
-#else
-#define FORCEINLINE __attribute__((always_inline)) inline
-#endif
-
-template<int K>
-FORCEINLINE int sample_cdf_ladder(double u, const double* cdf, const int* idx) {
-    int ix = 0;
-    if  (K > 1) ix += (u > cdf[0]);
-    if  (K > 2) ix += (u > cdf[1]);
-    if  (K > 3) ix += (u > cdf[2]);
-    if  (K > 4) ix += (u > cdf[3]);
-    if  (K > 5) ix += (u > cdf[4]);
-    if  (K > 6) ix += (u > cdf[5]);
-    if  (K > 7) ix += (u > cdf[6]);
-    // For K<=8, ix is in [0..K-1]
-    return idx[ix];
-}
-
-FORCEINLINE int sample_cdf_ladder_runtime(int K, double u, const double* cdf, const int* idx) {
-    switch (K) {
-    case 1: return idx[0];
-    case 2: return sample_cdf_ladder<2>(u, cdf, idx);
-    case 3: return sample_cdf_ladder<3>(u, cdf, idx);
-    case 4: return sample_cdf_ladder<4>(u, cdf, idx);
-    case 5: return sample_cdf_ladder<5>(u, cdf, idx);
-    case 6: return sample_cdf_ladder<6>(u, cdf, idx);
-    case 7: return sample_cdf_ladder<7>(u, cdf, idx);
-    case 8: return sample_cdf_ladder<8>(u, cdf, idx);
-    default: {
-        // fallback: loop / binary search / alias for larger K
-        int ix = K - 1;
-        for (int t = 0; t < K - 1; ++t) { if (u <= cdf[t]) { ix = t; break; } }
-        return idx[ix];
-    }
-    }
-}
-
-
 Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_finish{false}, m_probsSet{false} {
     // Memory allocation for alias method
     const int K = m_finitizationOrder + 1;
@@ -70,10 +28,6 @@ Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_
     m_ntsfFirstTime = true;
     for(int i = 0; i <= n; i++)
         m_values[i] = i;
-
-    // optional small-K PMF cache (allocated lazily in setProbs)
-    m_pmf_small = nullptr;
-    m_smallK    = false;
 }
 
 Finitization::~Finitization() {
@@ -82,10 +36,6 @@ Finitization::~Finitization() {
     delete[] m_prob;
     delete[] m_values;
     delete[] m_dprobs;
-    if (m_pmf_small) {
-        delete[] m_pmf_small;
-        m_pmf_small = nullptr;
-    }
 }
 
 void Finitization::setProbs(double* p_in, bool allowNegative) {
@@ -120,23 +70,6 @@ void Finitization::setProbs(double* p_in, bool allowNegative) {
     }
     if (sum <= 0.0) stop("Sum of probabilities is zero in setProbs().");
     const double inv_sum = 1.0 / sum;
-
-    // --- small-K PMF cache for macOS CDF ladder (K <= K_LADDER_MAX) ---
-    if (K <= K_LADDER_MAX) {
-        if (!m_pmf_small) {
-            m_pmf_small = new double[K];
-        }
-        for (int i = 0; i < K; ++i) {
-            m_pmf_small[i] = p[i] * inv_sum;  // normalized pmf
-        }
-        m_smallK = true;
-    } else {
-        if (m_pmf_small) {
-            delete[] m_pmf_small;
-            m_pmf_small = nullptr;
-        }
-        m_smallK = false;
-    }
 
     // 2) Scale by K (Vose/Walker) and partition into small/large
     double* P = new double[K];
@@ -192,7 +125,7 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
         stop("'no' must be nonnegative.");
     }
 
-    // The alias/ladder tables are built lazily, so that computing densities
+    // The alias tables are built lazily, so that computing densities
     // for parameters outside the MFPS does not fail in the constructor.
     if (!m_probsSet) {
         setProbs(m_dprobs, allowNegative);
@@ -209,54 +142,7 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
 
     GetRNGstate();
 
-#if defined(__APPLE__) && !defined(FIN_NO_LADDER)
-    // ===== APPLE: small-K path with probability-ordered ladder =====
-    if (K <= K_LADDER_MAX && m_pmf_small != nullptr) {
-        // Copy pmf and indices into small local arrays
-        alignas(64) double prob[8];
-        alignas(64) int    idx[8];
-        alignas(64) double cdf_ladder[8];
-
-        for (int i = 0; i < K; ++i) {
-            prob[i] = m_pmf_small[i];  // normalized pmf for state i
-            idx[i]  = i;               // original support value
-        }
-
-        // Sort by decreasing probability (tiny insertion sort, K<=4)
-        for (int i = 1; i < K; ++i) {
-            double key_p = prob[i];
-            int    key_i = idx[i];
-            int j = i - 1;
-            while (j >= 0 && prob[j] < key_p) {
-                prob[j + 1] = prob[j];
-                idx[j + 1]  = idx[j];
-                --j;
-            }
-            prob[j + 1] = key_p;
-            idx[j + 1]  = key_i;
-        }
-
-        // Build CDF in sorted order
-        double acc = 0.0;
-        for (int i = 0; i < K; ++i) {
-            acc += prob[i];
-            cdf_ladder[i] = acc;
-        }
-        cdf_ladder[K - 1] = 1.0; // enforce exact 1
-
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC unroll 16
-#endif
-        for (int i = 0; i < no; ++i) {
-            p[i] = sample_cdf_ladder_runtime(K, unif_rand(), cdf_ladder, idx);
-        }
-
-        PutRNGstate();
-        return out;
-    }
-#endif
-
-    // ===== General alias path for all other cases / platforms =====
+    // ===== Alias sampler (all platforms) =====
     // The alias decision "f < cutoff[j] ? j : alias[j]" is taken by indexing the pair table
     // instead of branching. For skewed pmfs (e.g. Poisson with small theta) the outcome of
     // that comparison is unpredictable, and a branch was mispredicted on a large fraction of

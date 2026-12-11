@@ -57,9 +57,8 @@ test_that("quantile functions reject non-numeric probabilities and keep NA", {
     expect_identical(qpois(4, 0.5, c(NA_real_, 0.5)), c(NA_integer_, 0L))
 })
 
-## Support sizes K = n + 1 of 1, 2, 8 and 11 cover the degenerate case, both ends
-## of the small-support CDF ladder used on macOS, and the general alias sampler
-## (which the other tests reach only on Windows and Linux).
+## Support sizes K = n + 1 of 1, 2, 8 and 11 cover the degenerate case, the smallest
+## nontrivial support, and supports smaller and larger than one alias block of 16 draws.
 chisq_ok <- function(x, n, prob) {
     obs <- tabulate(x + 1L, nbins = n + 1L)
     expd <- prob * length(x)
