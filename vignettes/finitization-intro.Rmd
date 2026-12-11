@@ -1788,7 +1788,8 @@ cat(
 )
 ```
 ## The branchless alias step
-The generator uses a Vose–Walker alias table with a 16-way unrolled inner loop.
+The generator uses a Vose–Walker alias table and processes the draws in blocks
+(of 16 by default; see below).
 Each draw takes one uniform $U$, computes the bucket $j = \lfloor KU \rfloor$ and
 the fractional part $f = KU - j$, and returns $j$ if $f$ is below the cutoff of
 bucket $j$ and the alias of $j$ otherwise. For skewed pmfs, such as the Poisson
@@ -1799,6 +1800,19 @@ result is read from a small table indexed by the comparison,
 $\text{pair}[2j + (f < c_j)]$, so the cost per draw is the same for every pmf and
 every platform. Earlier versions used a small-support CDF ladder on macOS to work
 around the mispredictions; with the branchless step this is no longer needed.
+
+## The block factor
+The block factor $B$ only affects the speed, never the draws: for the same seed,
+every block factor gives the same values. The fastest value depends on the
+processor and the compiler (on the machines we tested, $B=16$ was within 6% of the
+fastest except on an Apple M5, where $B \le 8$ was about 18% faster). It can be
+set with `options(finitization.block = B)`, for $B$ in 1, 2, 4, 8, 16 or 32, and
+`tuneBlockFactor()` times the candidates on the current machine:
+
+```{r block_factor, eval = FALSE}
+tuneBlockFactor()                      # report the fastest block factor
+options(finitization.block = 8)        # use it for this session
+```
 
 # Session info
 

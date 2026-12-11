@@ -40,5 +40,6 @@ Collate:
     'log.R'
     'negbinom.R'
     'pois.R'
+    'tune.R'
     'zzz.R'
 Config/roxygen2/version: 8.1.1

@@ -120,6 +120,46 @@ void Finitization::setProbs(double* p_in, bool allowNegative) {
     delete[] L;
 }
 
+// Block factor of the alias sampler, read from the R option "finitization.block"
+// (1, 2, 4, 8, 16 or 32; default 16). Any other value is an error.
+static int blockFactor() {
+    SEXP opt = Rf_GetOption1(Rf_install("finitization.block"));
+    if (Rf_isNull(opt)) return 16;
+    if (!(Rf_isInteger(opt) || Rf_isReal(opt)) || Rf_length(opt) != 1)
+        stop("Option 'finitization.block' must be one of 1, 2, 4, 8, 16, 32.");
+    const double b = Rf_asReal(opt);
+    if (b == 1 || b == 2 || b == 4 || b == 8 || b == 16 || b == 32) return static_cast<int>(b);
+    stop("Option 'finitization.block' must be one of 1, 2, 4, 8, 16, 32 (got %g).", b);
+}
+
+// One alias draw; f is rounded to float, as in the blocked loop, so that the draws do not
+// depend on the block factor.
+static inline int alias_draw(double uK, const double* RESTRICT cutoff, const int* RESTRICT pair) {
+    const uint32_t j = (uint32_t)uK;                 // floor for uK >= 0
+    const float    f = (float)(uK - (double)j);
+    return pair[2 * j + ((double)f < cutoff[j])];
+}
+
+// Draws are generated in blocks of UN: first UN uniforms, then UN table look-ups, in two
+// fixed-length loops that the compiler unrolls. The remaining no % UN draws are made one by one.
+template <int UN>
+static void sample_alias_blocked(int no, double Kd, const double* RESTRICT cutoff,
+                                 const int* RESTRICT pair, int* RESTRICT p) {
+    const int nU = (no / UN) * UN;
+    for (int t = 0; t < nU; t += UN, p += UN) {
+        double uK[UN];
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 32
+#endif
+        for (int i = 0; i < UN; ++i) uK[i] = unif_rand() * Kd;
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 32
+#endif
+        for (int i = 0; i < UN; ++i) p[i] = alias_draw(uK[i], cutoff, pair);
+    }
+    for (int r = nU; r < no; ++r, ++p) *p = alias_draw(unif_rand() * Kd, cutoff, pair);
+}
+
 IntegerVector Finitization::rvalues(int no, bool allowNegative) {
     if (no < 0) {
         stop("'no' must be nonnegative.");
@@ -148,40 +188,15 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
     // that comparison is unpredictable, and a branch was mispredicted on a large fraction of
     // draws; the index form costs the same for every pmf. The draws are identical to the
     // branching form: the same uniforms, the same float rounding of f and the same comparison.
+    // The block factor B (option "finitization.block") only changes the speed, never the draws.
     const double Kd = static_cast<double>(K);
-    constexpr int UN = 16;
-    const int nU = (no / UN) * UN;
-
-    int t = 0;
-    for (; t < nU; t += UN, p += UN) {
-
-        double uK[UN];
-
-        // 1) Generate uniforms scaled by K
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC unroll 16
-#endif
-        for (int i = 0; i < UN; ++i) {
-            uK[i] = unif_rand() * Kd;
-        }
-
-        // 2) Bucket j, fractional part f, branchless alias decision
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC unroll 16
-#endif
-        for (int i = 0; i < UN; ++i) {
-            const double   uki = uK[i];
-            const uint32_t j   = (uint32_t)uki;              // floor for uki >= 0
-            const float    f   = (float)(uki - (double)j);
-            p[i] = pair[2 * j + ((double)f < cutoff[j])];
-        }
-    }
-
-    for (int r = nU; r < no; ++r, ++p) {
-        const double   uK = unif_rand() * Kd;
-        const uint32_t j  = (uint32_t)uK;
-        const double   f  = uK - (double)j;
-        *p = pair[2 * j + (f < cutoff[j])];
+    switch (blockFactor()) {
+        case 1:  sample_alias_blocked<1>(no, Kd, cutoff, pair, p);  break;
+        case 2:  sample_alias_blocked<2>(no, Kd, cutoff, pair, p);  break;
+        case 4:  sample_alias_blocked<4>(no, Kd, cutoff, pair, p);  break;
+        case 8:  sample_alias_blocked<8>(no, Kd, cutoff, pair, p);  break;
+        case 32: sample_alias_blocked<32>(no, Kd, cutoff, pair, p); break;
+        default: sample_alias_blocked<16>(no, Kd, cutoff, pair, p); break;
     }
 
     PutRNGstate();
