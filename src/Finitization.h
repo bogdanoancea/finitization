@@ -141,6 +141,7 @@ private:
 //    std::mt19937 m_generator;                                          ///< Mersenne Twister engine for randomness
 
     int* m_alias;               ///< Alias table for sampling
+    int* m_aliasPair;           ///< m_aliasPair[2j] = m_alias[j], m_aliasPair[2j+1] = j (branchless alias step)
     double* m_prob;             ///< Probability table for sampling
     int* m_values;              ///< Support values associated with the distribution
 

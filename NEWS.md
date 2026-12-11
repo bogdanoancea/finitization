@@ -13,6 +13,23 @@
   bounds are only computed when the check fails, and are cached for the session.
   `get<Family>MFPS()` also use the cache.
 
+## Faster random generation
+
+* The alias step of the sampler (used on Windows and Linux for every pmf, and on macOS for
+  n >= 8) no longer branches on the alias comparison: the result is read from a small table
+  indexed by the comparison. For skewed pmfs, such as the Poisson with a small parameter, that
+  branch was mispredicted on a large share of draws, so the sampler was 2.5 to 3 times slower
+  than for flat pmfs. The draws are bit-identical to version 0.2.0's for the same seed; only
+  the speed changes (on an Apple M2, `rpois(3, 0.1, 1e6)` on the alias path: 10.3 to 3.7 ns per
+  draw; `rpois(9, 0.8, 1e6)` on macOS: 9.6 to 3.7 ns per draw).
+* The r functions no longer allocate and zero-fill a second vector of length `no`.
+* The finitized pmf is cached per (family, n, parameter values) for the session, so repeated
+  calls with the same parameters skip the symbolic computation (about 0.1 ms per call for the
+  Poisson, about 0.8 ms for the Logarithmic). A call such as `rpois(3, 0.1, 100)` now takes
+  about 15 microseconds instead of 100, and `rlog(3, 0.2, 100)` about 15 instead of 860. The
+  cached values are the ones computed before, so results are unchanged. The d/p/q functions use
+  the same cache.
+
 ## Numerical accuracy
 
 * The symbolic finitized pmf is now evaluated in multiple-precision arithmetic (GiNaC/CLN):

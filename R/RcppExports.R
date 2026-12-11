@@ -13,6 +13,10 @@ rvalues <- function(n, params, no, dtype, allow_negative = FALSE) {
     .Call(`_finitization_rvalues`, n, params, no, dtype, allow_negative)
 }
 
+rvalues_pmf <- function(pmf, no, allow_negative = FALSE) {
+    .Call(`_finitization_rvalues_pmf`, pmf, no, allow_negative)
+}
+
 MFPS_pdf <- function(n, params, dtype) {
     .Call(`_finitization_MFPS_pdf`, n, params, dtype)
 }

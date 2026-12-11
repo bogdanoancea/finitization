@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{clearMFPSCache}
 \alias{clearMFPSCache}
-\title{Clears the cache of MFPS bounds.}
+\title{Clears the cache of MFPS bounds (and the cache of finitized pmfs).}
 \usage{
 clearMFPSCache()
 }
@@ -10,6 +10,6 @@ clearMFPSCache()
 Invisibly \code{NULL}.
 }
 \description{
-Clears the cache of MFPS bounds.
+Clears the cache of MFPS bounds (and the cache of finitized pmfs).
 }
 \keyword{internal}

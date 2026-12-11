@@ -54,6 +54,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rvalues_pmf
+IntegerVector rvalues_pmf(NumericVector pmf, int no, bool allow_negative);
+RcppExport SEXP _finitization_rvalues_pmf(SEXP pmfSEXP, SEXP noSEXP, SEXP allow_negativeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type pmf(pmfSEXP);
+    Rcpp::traits::input_parameter< int >::type no(noSEXP);
+    Rcpp::traits::input_parameter< bool >::type allow_negative(allow_negativeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rvalues_pmf(pmf, no, allow_negative));
+    return rcpp_result_gen;
+END_RCPP
+}
 // MFPS_pdf
 String MFPS_pdf(int n, Rcpp::List const& params, int dtype);
 RcppExport SEXP _finitization_MFPS_pdf(SEXP nSEXP, SEXP paramsSEXP, SEXP dtypeSEXP) {
