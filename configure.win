@@ -154,29 +154,67 @@ if [ "$FOUND_VIA_PKGCFG" -eq 0 ]; then
 
   mkdir -p "$(dirname "$ZIPFILE")" "$VENDOR_DIR"
 
-  echo "configure.win: fetching ${BUNDLE_URL}"
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL -o "$ZIPFILE" "$BUNDLE_URL"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$ZIPFILE" "$BUNDLE_URL"
-  else
-    cat >&2 <<'EOM'
-ERROR: Neither curl nor wget found to download external libraries.
-Please install curl or wget (e.g., pacman -S curl).
-EOM
-    exit 1
-  fi
+  # Download helpers. curl in Rtools uses OpenSSL and may not find a CA bundle ("unable to get
+  # local issuer certificate"), so fall back to R's own download.file(), which uses the Windows
+  # certificate store, and then to PowerShell.
+  fetch_curl() {
+    command -v curl >/dev/null 2>&1 || return 1
+    curl -fsSL -o "$ZIPFILE" "$BUNDLE_URL" && return 0
+    for ca in /usr/ssl/certs/ca-bundle.crt /usr/ssl/cert.pem /etc/ssl/certs/ca-bundle.crt \
+              "${MINGW_PREFIX}/etc/ssl/certs/ca-bundle.crt" "${MINGW_PREFIX}/ssl/certs/ca-bundle.crt"; do
+      [ -f "$ca" ] && curl -fsSL --cacert "$ca" -o "$ZIPFILE" "$BUNDLE_URL" && return 0
+    done
+    return 1
+  }
+  fetch_r() {
+    rscript="${R_HOME:-}/bin/Rscript"
+    [ -x "$rscript" ] || [ -x "${rscript}.exe" ] || return 1
+    dest="$(cygpath -m "$ZIPFILE" 2>/dev/null || printf "%s" "$ZIPFILE")"
+    "$rscript" --vanilla -e "options(timeout = max(600, getOption('timeout'))); quit(status = download.file('${BUNDLE_URL}', '${dest}', mode = 'wb', quiet = TRUE))"
+  }
+  fetch_ps() {
+    command -v powershell >/dev/null 2>&1 || return 1
+    powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; Invoke-WebRequest -UseBasicParsing -Uri '${BUNDLE_URL}' -OutFile '$(cygpath -w "$ZIPFILE")'"
+  }
+  zip_ok() {
+    [ -s "$ZIPFILE" ] || return 1
+    if command -v unzip >/dev/null 2>&1; then unzip -tq "$ZIPFILE" >/dev/null 2>&1; else return 0; fi
+  }
 
-  echo "configure.win: extracting bundle -> ${PKG_ROOT}/extlibs"
-  if command -v unzip >/dev/null 2>&1; then
-    unzip -oq "$ZIPFILE" -d "${PKG_ROOT}/extlibs"
+  if [ -f "${VENDOR_DIR}/lib/libginac.a" ] && [ -f "${VENDOR_DIR}/lib/libcln.a" ] && [ -f "${VENDOR_DIR}/lib/libgmp.a" ]; then
+    echo "configure.win: using the vendor bundle already extracted in ${VENDOR_DIR}"
   else
-    # PowerShell fallback for unzip
-    if command -v powershell >/dev/null 2>&1; then
-      powershell -NoProfile -Command "Expand-Archive -Path '$(cygpath -w "$ZIPFILE")' -DestinationPath '$(cygpath -w "${PKG_ROOT}/extlibs")' -Force"
+    if zip_ok; then
+      echo "configure.win: using the bundle already downloaded: ${ZIPFILE}"
     else
-      echo "ERROR: No unzip or PowerShell available to extract vendor bundle." >&2
-      exit 1
+      echo "configure.win: fetching ${BUNDLE_URL}"
+      rm -f "$ZIPFILE"
+      if   fetch_curl && zip_ok; then echo "configure.win: downloaded with curl"
+      elif fetch_r    && zip_ok; then echo "configure.win: downloaded with R download.file()"
+      elif fetch_ps   && zip_ok; then echo "configure.win: downloaded with PowerShell"
+      else
+        cat >&2 <<EOM
+ERROR: could not download the GMP/CLN/GiNaC bundle
+  ${BUNDLE_URL}
+Download it with a web browser and save it as
+  ${ZIPFILE}
+then install the package again (the saved file is used without downloading).
+EOM
+        exit 1
+      fi
+    fi
+
+    echo "configure.win: extracting bundle -> ${PKG_ROOT}/extlibs"
+    if command -v unzip >/dev/null 2>&1; then
+      unzip -oq "$ZIPFILE" -d "${PKG_ROOT}/extlibs"
+    else
+      # PowerShell fallback for unzip
+      if command -v powershell >/dev/null 2>&1; then
+        powershell -NoProfile -Command "Expand-Archive -Path '$(cygpath -w "$ZIPFILE")' -DestinationPath '$(cygpath -w "${PKG_ROOT}/extlibs")' -Force"
+      else
+        echo "ERROR: No unzip or PowerShell available to extract vendor bundle." >&2
+        exit 1
+      fi
     fi
   fi
 
