@@ -12,6 +12,7 @@ extern SEXP _finitization_getNegativeBinomialType(void);
 extern SEXP _finitization_getPoissonType(void);
 extern SEXP _finitization_MFPS_pdf(SEXP, SEXP, SEXP);
 extern SEXP _finitization_rvalues(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP _finitization_rvalues_pmf(SEXP, SEXP, SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
     {"_finitization_c_d",                        (DL_FUNC) &_finitization_c_d,                        4},
@@ -23,6 +24,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_finitization_getPoissonType",             (DL_FUNC) &_finitization_getPoissonType,             0},
     {"_finitization_MFPS_pdf",                   (DL_FUNC) &_finitization_MFPS_pdf,                   3},
     {"_finitization_rvalues",                    (DL_FUNC) &_finitization_rvalues,                    5},
+    {"_finitization_rvalues_pmf",                (DL_FUNC) &_finitization_rvalues_pmf,                3},
     {NULL, NULL, 0}
 };
 

@@ -161,13 +161,42 @@ cachedMFPS <- function(key, compute) {
     bounds
 }
 
-#' Clears the cache of MFPS bounds.
+#' Clears the cache of MFPS bounds (and the cache of finitized pmfs).
 #'
 #' @keywords internal
 #' @return Invisibly \code{NULL}.
 clearMFPSCache <- function() {
     rm(list = ls(envir = .mfpsCache, all.names = TRUE), envir = .mfpsCache)
+    rm(list = ls(envir = .pmfCache, all.names = TRUE), envir = .pmfCache)
     invisible(NULL)
+}
+
+.pmfCache <- new.env(parent = emptyenv())
+.pmfCacheMax <- 1000L
+
+#' Cached finitized pmf.
+#'
+#' Building the symbolic pmf costs from about 0.1 ms (Poisson) to about 1 ms (Logarithmic) per
+#' call, far more than drawing a few values. The probabilities of \code{0:n} are therefore stored
+#' per (family, n, parameter values), so that repeated calls with the same parameters skip the
+#' symbolic step. The stored values are the ones \code{c_d()} returns, so results are unchanged.
+#' The cache is emptied when it holds more than \code{.pmfCacheMax} entries.
+#'
+#' @param spec A specification from \code{finSpec()}.
+#' @keywords internal
+#' @return A numeric vector with the probabilities of \code{0:n}.
+cachedPMF <- function(spec) {
+    # The parameter names are fixed for each family, so the type, n and the exact (hex) values suffice.
+    key <- paste(c(spec$type, spec$n, sprintf("%a", as.double(unlist(spec$params, use.names = FALSE)))),
+                 collapse = "|")
+    pmf <- .pmfCache[[key]]
+    if (is.null(pmf)) {
+        pmf <- c_d(spec$n, seq(0, spec$n), spec$params, spec$type)
+        if (length(.pmfCache) >= .pmfCacheMax)
+            rm(list = ls(envir = .pmfCache, all.names = TRUE), envir = .pmfCache)
+        assign(key, pmf, envir = .pmfCache)
+    }
+    pmf
 }
 
 #' Moves a computed MFPS upper bound inside the MFPS.
@@ -297,7 +326,7 @@ checkMFPS <- function(pmf, spec, check_mfps = TRUE) {
 #' @keywords internal
 #' @return A numeric vector with the probabilities of \code{0:n}.
 finPMF <- function(spec, check_mfps) {
-    pmf <- c_d(spec$n, seq(0, spec$n), spec$params, spec$type)
+    pmf <- cachedPMF(spec)
     checkMFPS(pmf, spec, check_mfps)
     pmf
 }
@@ -373,10 +402,11 @@ finQuantile <- function(spec, p, lower.tail, log.p, check_mfps, pname = "p") {
 #' @keywords internal
 #' @return An integer vector.
 finRandom <- function(spec, no, check_mfps) {
+    pmf <- cachedPMF(spec)
     if (!check_mfps)
-        return(rvalues(spec$n, spec$params, no, spec$type, allow_negative = TRUE))
+        return(rvalues_pmf(pmf, no, allow_negative = TRUE))
     tryCatch(
-        rvalues(spec$n, spec$params, no, spec$type, allow_negative = FALSE),
+        rvalues_pmf(pmf, no, allow_negative = FALSE),
         error = function(e) {
             if (grepl("negative", conditionMessage(e), fixed = TRUE))
                 finPMF(spec, check_mfps = TRUE)   # signals the informative MFPS error

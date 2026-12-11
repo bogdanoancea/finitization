@@ -64,6 +64,7 @@ Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_
     // Memory allocation for alias method
     const int K = m_finitizationOrder + 1;
     m_alias = new int[K];
+    m_aliasPair = new int[2 * K];
     m_prob = new double[K];
     m_values = new int[K];
     m_ntsfFirstTime = true;
@@ -77,6 +78,7 @@ Finitization::Finitization(int n): m_finitizationOrder(n), m_dprobs{nullptr}, m_
 
 Finitization::~Finitization() {
     delete[] m_alias;
+    delete[] m_aliasPair;
     delete[] m_prob;
     delete[] m_values;
     delete[] m_dprobs;
@@ -173,6 +175,13 @@ void Finitization::setProbs(double* p_in, bool allowNegative) {
         m_alias[i] = i;
     }
 
+    // 5) Pair table for the branchless alias step in rvalues():
+    //    result = pair[2j + (f < cutoff[j])], i.e. alias[j] if f >= cutoff[j], else j.
+    for (int i = 0; i < K; ++i) {
+        m_aliasPair[2 * i]     = m_alias[i];
+        m_aliasPair[2 * i + 1] = i;
+    }
+
     delete[] P;
     delete[] S;
     delete[] L;
@@ -192,14 +201,15 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
 
     const int K  = m_finitizationOrder + 1;
     const double* RESTRICT cutoff = m_prob;
-    const int*    RESTRICT alias  = m_alias;
+    const int*    RESTRICT pair   = m_aliasPair;
 
-    IntegerVector out(no);
+    // Every element is written below, so the vector is not zero-filled first.
+    IntegerVector out(no_init(no));
     int* RESTRICT p = out.begin();
 
     GetRNGstate();
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) && !defined(FIN_NO_LADDER)
     // ===== APPLE: small-K path with probability-ordered ladder =====
     if (K <= K_LADDER_MAX && m_pmf_small != nullptr) {
         // Copy pmf and indices into small local arrays
@@ -247,6 +257,11 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
 #endif
 
     // ===== General alias path for all other cases / platforms =====
+    // The alias decision "f < cutoff[j] ? j : alias[j]" is taken by indexing the pair table
+    // instead of branching. For skewed pmfs (e.g. Poisson with small theta) the outcome of
+    // that comparison is unpredictable, and a branch was mispredicted on a large fraction of
+    // draws; the index form costs the same for every pmf. The draws are identical to the
+    // branching form: the same uniforms, the same float rounding of f and the same comparison.
     const double Kd = static_cast<double>(K);
     constexpr int UN = 16;
     const int nU = (no / UN) * UN;
@@ -254,9 +269,7 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
     int t = 0;
     for (; t < nU; t += UN, p += UN) {
 
-        double   uK[UN];
-        uint32_t j[UN];
-        float    f[UN];
+        double uK[UN];
 
         // 1) Generate uniforms scaled by K
 #if defined(__GNUC__) || defined(__clang__)
@@ -266,33 +279,23 @@ IntegerVector Finitization::rvalues(int no, bool allowNegative) {
             uK[i] = unif_rand() * Kd;
         }
 
-        // 2) Split into integer bucket j and fractional part f
+        // 2) Bucket j, fractional part f, branchless alias decision
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC unroll 16
 #endif
         for (int i = 0; i < UN; ++i) {
-            const double uki = uK[i];
-            const uint32_t ji = (uint32_t)uki;         // floor for uki>=0
-            j[i] = ji;
-            f[i] = (float)(uki - (double)ji);
-        }
-
-        // 3) Alias decision + write output
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC unroll 16
-#endif
-        for (int i = 0; i < UN; ++i) {
-            const uint32_t jj = j[i];
-            // cutoff is double in your class; compare in float is fine, but keep cutoff as double
-            p[i] = ((double)f[i] < cutoff[jj]) ? (int)jj : alias[jj];
+            const double   uki = uK[i];
+            const uint32_t j   = (uint32_t)uki;              // floor for uki >= 0
+            const float    f   = (float)(uki - (double)j);
+            p[i] = pair[2 * j + ((double)f < cutoff[j])];
         }
     }
 
     for (int r = nU; r < no; ++r, ++p) {
-        const double uK = unif_rand() * Kd;
-        const uint32_t j = (uint32_t)uK;
-        const double   f = uK - (double)j;
-        *p = (f < cutoff[j]) ? (int)j : alias[j];
+        const double   uK = unif_rand() * Kd;
+        const uint32_t j  = (uint32_t)uK;
+        const double   f  = uK - (double)j;
+        *p = pair[2 * j + (f < cutoff[j])];
     }
 
     PutRNGstate();

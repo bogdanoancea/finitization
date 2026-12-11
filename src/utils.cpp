@@ -189,7 +189,8 @@ NumericVector c_d(int n, IntegerVector val, Rcpp::List const &params, int dtype)
  // [[Rcpp::export]]
 IntegerVector rvalues(int n, Rcpp::List const &params, int no, int dtype, bool allow_negative = false) {
     Finitization* f = nullptr;
-    IntegerVector result(no);
+    IntegerVector result;   // filled by Finitization::rvalues(); no zero-filled copy of size 'no'
+    if (no < 0) stop("'no' must be nonnegative.");
     double theta, N, p, k, q;
     switch(dtype) {
     case DistributionType::POISSON:
@@ -231,6 +232,37 @@ IntegerVector rvalues(int n, Rcpp::List const &params, int no, int dtype, bool a
         delete f;
     }
     return result;
+}
+
+ // Sampler built directly from a probability vector, without the symbolic machinery.
+class PmfSampler : public Finitization {
+public:
+    explicit PmfSampler(const NumericVector& pmf) : Finitization(pmf.size() - 1) {
+        m_dprobs = new double[pmf.size()];
+        std::copy(pmf.begin(), pmf.end(), m_dprobs);
+        m_finish = true;
+    }
+protected:
+    ex ntsd_base(symbol x, symbol theta) { return ex(0); }
+};
+
+ //' Generate random values from a finitized pmf that is already computed
+ //'
+ //' Same sampler as \code{rvalues()} (same alias table, same draws for the same seed), but the
+ //' probabilities of \code{0:n} are passed in, so that repeated calls with the same parameters do
+ //' not rebuild the symbolic pmf.
+ //'
+ //' @param pmf Numeric vector with the finitized probabilities of \code{0:n}.
+ //' @param no Number of values to generate.
+ //' @param allow_negative See \code{rvalues()}.
+ //' @return An integer vector of length \code{no}.
+ //' @keywords internal
+ // [[Rcpp::export]]
+IntegerVector rvalues_pmf(NumericVector pmf, int no, bool allow_negative = false) {
+    if (pmf.size() < 1) stop("Internal: empty pmf in rvalues_pmf().");
+    if (no < 0) stop("'no' must be nonnegative.");
+    PmfSampler f(pmf);
+    return f.rvalues(no, allow_negative);
 }
 
  //' Compute the symbolic expression for \code{pdf(n - 1)} used in MFPS bounds
