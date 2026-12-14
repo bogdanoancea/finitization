@@ -97,6 +97,11 @@
 * `configure` now changes to the package root and, on macOS, uses the GMP, CLN and
   GiNaC libraries that match the architecture of the R used for installation
   (including Intel R running under Rosetta).
+* On Linux, `configure` no longer requires pkg-config files for all three libraries. A
+  library without one (GMP before 6.2.0 has no `gmp.pc`, and the environment modules of
+  HPC clusters may not set `PKG_CONFIG_PATH`) is looked up through `<LIB>_ROOT`,
+  `EBROOT<LIB>`, `LIBRARY_PATH` and `LD_LIBRARY_PATH` and the compiler's default paths, and
+  is used only if a C++17 test program compiles and links. `config.log` records the details.
 
 ## Tests
 
