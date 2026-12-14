@@ -1804,8 +1804,8 @@ around the mispredictions; with the branchless step this is no longer needed.
 ## The block factor
 The block factor $B$ only affects the speed, never the draws: for the same seed,
 every block factor gives the same values. The fastest value depends on the
-processor and the compiler (on the machines we tested, $B=16$ was within 6% of the
-fastest except on an Apple M5, where $B \le 8$ was about 18% faster). It can be
+processor and the compiler (on the seven machines we tested, $B=16$ was within
+5% of the fastest on six and within 8% on an Intel Mac). It can be
 set with `options(finitization.block = B)`, for $B$ in 1, 2, 4, 8, 16 or 32, and
 `tuneBlockFactor()` times the candidates on the current machine:
 

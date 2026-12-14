@@ -31,12 +31,12 @@
 * The block factor of the alias sampler (16 so far, fixed) can now be chosen with
   `options(finitization.block = B)`, for `B` in 1, 2, 4, 8, 16 or 32; the default remains 16.
   It only affects the speed: the draws are the same for every block factor. The fastest value
-  depends on the processor and compiler (16 was within 6% of the fastest on most machines
-  tested, but about 18% slower than 8 on an Apple M5). The new function `tuneBlockFactor()`
-  times the candidates on the current machine and reports the fastest one. To make the draws independent
-  of the block factor, the last `no %% 16` draws of a call now round the fractional part to
-  single precision like all the others; in rare cases this changes one of those draws compared
-  with earlier builds.
+  depends on the processor and compiler (16 was within 5% of the fastest on six of
+  the seven machines tested and within 8% on an Intel Mac). The new function
+  `tuneBlockFactor()` times the candidates on the current machine and reports the fastest
+  one. To make the draws independent of the block factor, the last `no %% 16` draws of a
+  call now round the fractional part to single precision like all the others; in rare cases
+  this changes one of those draws compared with earlier builds.
 * The r functions no longer allocate and zero-fill a second vector of length `no`.
 * The finitized pmf is cached per (family, n, parameter values) for the session, so repeated
   calls with the same parameters skip the symbolic computation (about 0.1 ms per call for the
