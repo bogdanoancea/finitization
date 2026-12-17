@@ -72,6 +72,9 @@ prebuilt static bundle for that toolchain from
 [`tools/build-winlibs.sh`](tools/build-winlibs.sh) shows how that bundle is
 built, and can also build the libraries and install them into Rtools.
 
+Detailed installation notes for Linux, macOS and Windows are in
+[`inst/INSTALL.md`](inst/INSTALL.md).
+
 ## System Requirements
 
 -   GMP
@@ -141,7 +144,7 @@ tarball submitted to CRAN declares `OS_type: unix` in DESCRIPTION and is
 intended for CRAN builds on Linux and macOS only. That tarball is built with
 `tools/build-cran.R`, which adds the field. The sources on GitHub do not
 declare it, so that Windows users can install from r-universe or from source
-(see "Windows" above).
+(see "Windows" above and [`inst/INSTALL.md`](inst/INSTALL.md)).
 
 ## License
 
