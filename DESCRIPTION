@@ -12,7 +12,6 @@ Encoding: UTF-8
 Depends: R (>= 4.0.0)
 NeedsCompilation: yes
 SystemRequirements: GMP, CLN, GiNaC, pkg-config, make
-OS_type: unix
 Roxygen: list(markdown = TRUE)
 URL: https://github.com/bogdanoancea/finitization
 BugReports: https://github.com/bogdanoancea/finitization/issues

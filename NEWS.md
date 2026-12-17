@@ -94,6 +94,12 @@
 
 ## Installation
 
+* Windows is supported outside CRAN: the package can be installed on Windows from
+  r-universe binaries or from source with Rtools, where `configure.win` uses GMP, CLN and
+  GiNaC from the toolchain or downloads a prebuilt bundle. DESCRIPTION no longer declares
+  `OS_type: unix`, and `configure.win` no longer stops under `R CMD check`. Only the
+  tarball submitted to CRAN, built with the new `tools/build-cran.R`, declares
+  `OS_type: unix`, because CRAN's Windows machines lack CLN and GiNaC.
 * `configure` now changes to the package root and, on macOS, uses the GMP, CLN and
   GiNaC libraries that match the architecture of the R used for installation
   (including Intel R running under Rosetta).
