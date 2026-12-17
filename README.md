@@ -48,6 +48,30 @@ Then install from CRAN:
 
     install.packages("finitization")
 
+### Windows
+
+The CRAN version is for Linux and macOS only, because CRAN's Windows build
+machines do not have the CLN and GiNaC libraries. On Windows, install the
+binary package from r-universe:
+
+    install.packages("finitization",
+                     repos = c("https://bogdanoancea.r-universe.dev",
+                               "https://cloud.r-project.org"))
+
+or install from source, which needs the
+[Rtools](https://cran.r-project.org/bin/windows/Rtools/) version that matches
+your R:
+
+    install.packages("remotes")
+    remotes::install_github("bogdanoancea/finitization")
+
+During a source install, `configure.win` first looks for GMP, CLN and GiNaC in
+the Rtools toolchain with pkg-config. If they are not there, it downloads a
+prebuilt static bundle for that toolchain from
+[finitization-winlibs](https://github.com/bogdanoancea/finitization-winlibs/releases).
+[`tools/build-winlibs.sh`](tools/build-winlibs.sh) shows how that bundle is
+built, and can also build the libraries and install them into Rtools.
+
 ## System Requirements
 
 -   GMP
@@ -112,12 +136,12 @@ symbolic differentiation and formal Taylor series expansion. These
 libraries are required at compile time and are available on standard
 Linux and macOS systems via system package managers.
 
-CRAN Windows builders do not provide CLN or GiNaC by default. For this
-reason, the package declares `OS_type: unix` in DESCRIPTION and is
-intended for CRAN builds on Linux and macOS platforms only.
-
-The Windows installation instructions provided in INSTALL.md are for
-manual source builds outside CRAN infrastructure.
+CRAN Windows builders do not provide CLN or GiNaC. For this reason, the
+tarball submitted to CRAN declares `OS_type: unix` in DESCRIPTION and is
+intended for CRAN builds on Linux and macOS only. That tarball is built with
+`tools/build-cran.R`, which adds the field. The sources on GitHub do not
+declare it, so that Windows users can install from r-universe or from source
+(see "Windows" above).
 
 ## License
 

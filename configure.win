@@ -2,24 +2,9 @@
 set -euxo pipefail
 
 
-# ---- CRAN / check environments: fail fast (Unix-only package on CRAN) ----
-case "$(pwd)" in
-  *".Rcheck"*)
-    echo "ERROR: Package 'finitization' is Unix-only on CRAN (DESCRIPTION: OS_type: unix)." >&2
-    echo "Windows is not supported on CRAN for this package." >&2
-    echo "For manual Windows builds from source, see the package INSTALL instructions." >&2
-    exit 1
-    ;;
-esac
-
-if [ -n "${_R_CHECK_PACKAGE_NAME_:-}" ] || [ "${_R_CHECK_CRAN_INCOMING_:-}" = "TRUE" ]; then
-  echo "ERROR: Package 'finitization' is Unix-only on CRAN (DESCRIPTION: OS_type: unix)." >&2
-  echo "Windows is not supported on CRAN for this package." >&2
-  echo "For manual Windows builds from source, see the package INSTALL instructions." >&2
-  exit 1
-fi
-
-
+# No CRAN fail-fast here: the GitHub/r-universe sources have no OS_type, so Windows
+# installs and R CMD check run this script. Only the CRAN tarball, built with
+# tools/build-cran.R, declares OS_type: unix, and CRAN never runs this script.
 
 # Lock MSYS mode to UCRT toolchain and keep our PATH
 export MSYSTEM=UCRT64
