@@ -56,9 +56,8 @@ if (!requireNamespace("truncdist", quietly = TRUE)) {
   stop("Package 'truncdist' is required for this vignette.")
 }
 
-if (!requireNamespace("ggplot2", quietly = TRUE)) {
-  stop("Package 'ggplot2' is required for this vignette.")
-}
+# ggplot2 is only used for the two figures; without it they are skipped.
+have_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 ```
 ```{r parameters}
 # System parameters
@@ -282,7 +281,7 @@ This represents a $\approx$ **25-400 fold improvement** in moment accuracy for f
 ## Visualizing the Differences
 
 ### PMF Comparison
-```{r pmf_comparison, fig.cap="Probability mass function comparison showing how truncation and capping distort the distribution"}
+```{r pmf_comparison, eval = have_ggplot2, fig.cap="Probability mass function comparison showing how truncation and capping distort the distribution"}
 # Calculate empirical PMFs
 k <- 0:n
 pmf_data <- data.frame(
@@ -321,7 +320,7 @@ ggplot2::theme(legend.position = "top")
 ```
 
 ### Moment Errors by Method
-```{r moment_errors, fig.cap="Moment estimation errors showing finitization's superior accuracy"}
+```{r moment_errors, eval = have_ggplot2, fig.cap="Moment estimation errors showing finitization's superior accuracy"}
 error_data <- data.frame(
   Method = rep(c("Finitized", "Truncated", "Capped"), 2),
   Moment = factor(rep(c("Mean", "Variance"), each = 3),
