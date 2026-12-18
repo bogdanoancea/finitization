@@ -109,6 +109,19 @@
   `EBROOT<LIB>`, `LIBRARY_PATH` and `LD_LIBRARY_PATH` and the compiler's default paths, and
   is used only if a C++17 test program compiles and links. `config.log` records the details.
 
+## Packaging
+
+* The spare-parts vignette now reads the car-parts demand data from
+  `inst/extdata/carparts.csv`, shipped with the package, instead of the package
+  `expsmooth`, which has been archived on CRAN and is no longer in Suggests. With an
+  archived package in Suggests, r-universe installed all the dependencies from an old
+  CRAN snapshot that no longer builds on R >= 4.6, so the binary builds failed. The file
+  holds the 2,121 series the vignette uses; the vignette's results are unchanged.
+* Because the data come from `expsmooth` (GPL-3), the license is now GPL-3 (was
+  GPL (>= 2)).
+* Windows builds now request C++17, as the other platforms already did (was C++14,
+  which `R CMD check` reported in a NOTE).
+
 ## Tests
 
 * New tests for the MFPS check, for the removal of the clamping, for small-parameter

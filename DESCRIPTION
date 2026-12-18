@@ -7,7 +7,7 @@ Authors@R:
     person("Bogdan", "Oancea", email = "bogdan.oancea@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-6987-5137"))
 Maintainer: Bogdan Oancea <bogdan.oancea@gmail.com>
-License: GPL (>= 2)
+License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.0.0)
 NeedsCompilation: yes
@@ -25,8 +25,7 @@ Suggests:
     rmarkdown,
     extraDistr,
     truncdist,
-    ggplot2,
-    expsmooth
+    ggplot2
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 LinkingTo: Rcpp
