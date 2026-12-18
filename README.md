@@ -148,7 +148,8 @@ declare it, so that Windows users can install from r-universe or from source
 
 ## License
 
-GPL (\>= 3)
+GPL-3. The package includes data from the `expsmooth` package (GPL-3); see
+[`inst/extdata/README.md`](inst/extdata/README.md).
 
 ## 🔗 Useful Links
 - GMP: https://gmplib.org/

@@ -16,17 +16,10 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-have_data <- requireNamespace("expsmooth", quietly = TRUE)
 ```
 
 This vignette reproduces the operations-management application of the paper
 (Section 6.2, Table 13), using real demand data for car parts.
-
-```{r no-data, echo = FALSE, eval = !have_data, results = "asis"}
-cat("**The data used in this vignette come from the package `expsmooth`, which",
-    "is not installed, so the code below is shown but not run.** Install it with",
-    "`install.packages(\"expsmooth\")` and rebuild the vignette to see the results.\n")
-```
 
 ## The economic question
 
@@ -42,13 +35,17 @@ does to the firm's stock decision.
 ## Data
 
 The data are the monthly demand of 2,674 car parts over 51 months from
-Hyndman et al. (2008), available as `carparts` in the package `expsmooth`. We
+Hyndman et al. (2008), distributed as `carparts` in the package `expsmooth`.
+The package ships the 2,121 series used here in
+`inst/extdata/carparts.csv` (one column per part, one row per month). We
 keep the parts with at least 24 months of data and mean monthly demand below
 one, and fit a Poisson distribution to each part.
 
-```{r data, eval = have_data}
+```{r data}
 library(finitization)
-data(carparts, package = "expsmooth")
+carparts <- as.matrix(read.csv(
+  system.file("extdata", "carparts.csv", package = "finitization"),
+  check.names = FALSE))
 lambda_all <- colMeans(carparts, na.rm = TRUE)
 months <- colSums(!is.na(carparts))
 lambda <- lambda_all[is.finite(lambda_all) & lambda_all > 0 &
@@ -62,7 +59,7 @@ mean(demand > 2)               # share of part-months with more than two units
 
 The item demands are somewhat overdispersed relative to the Poisson model:
 
-```{r dispersion, eval = have_data}
+```{r dispersion}
 quantile(apply(carparts[, names(lambda)], 2, var, na.rm = TRUE) / lambda,
          c(0.25, 0.5, 0.75))
 ```
@@ -81,7 +78,7 @@ $z = 1.645$ for a 95% cycle-service target, and evaluate the service level
 actually achieved, $P(D \le S)$, under the fitted model, in which total demand
 $D$ is Poisson with mean $\sum_i \lambda_i$.
 
-```{r planning, eval = have_data}
+```{r planning}
 plan <- function(n, z = qnorm(0.95)) {
   x <- 0:n
   moments <- function(p) c(sum(x * p), sum(x^2 * p) - sum(x * p)^2)
@@ -104,7 +101,7 @@ plan <- function(n, z = qnorm(0.95)) {
 
 ## Results
 
-```{r results, eval = have_data}
+```{r results}
 knitr::kable(rbind(plan(2), plan(3)), digits = c(0, 0, 1, 1, 0, 3))
 ```
 
