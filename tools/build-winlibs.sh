@@ -78,6 +78,12 @@ if [ "${TOOLCHAIN}" = "aarch64" ]; then
     if [ -x "${TC_PREFIX}/bin/llvm-${n}" ]; then export "${v}=${TC_PREFIX}/bin/llvm-${n}"
     else export "${v}=${TC_PREFIX}/bin/${n}"; fi
   done
+  # libtool needs a linker it can name; Rtools has no plain "ld" for aarch64,
+  # only the target-prefixed wrapper around lld (or ld.lld itself).
+  for l in "${TC_PREFIX}/bin/aarch64-w64-mingw32.static.posix-ld" "${TC_PREFIX}/bin/ld.lld" "${TC_PREFIX}/bin/ld.lld.exe"; do
+    if [ -e "${l}" ]; then export LD="${l}"; break; fi
+  done
+  echo "LD: ${LD:-<none>}"
 else
   HOST_TRIPLET=x86_64-w64-mingw32
   export CC="${TC_PREFIX}/bin/gcc"
