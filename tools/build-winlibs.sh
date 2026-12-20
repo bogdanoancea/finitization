@@ -230,11 +230,16 @@ rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSIO
 fi
 
 # ---- GiNaC -----------------------------------------------------------------
+# On aarch64 the Rtools pkgconf does not find the staged cln.pc; pass CLN directly.
+GINAC_CLN=()
+if [ "${TOOLCHAIN}" = "aarch64" ]; then
+  GINAC_CLN=(CLN_CFLAGS="-I${STAGE}/include" CLN_LIBS="-L${STAGE}/lib -lcln -lgmp")
+fi
 CURRENT="ginac-${GINAC_VERSION}"
 fetch "ginac-${GINAC_VERSION}.tar.bz2" "https://www.ginac.de/ginac-${GINAC_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/g/ginac/ginac_${GINAC_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/ginac-${GINAC_VERSION}"; tar -C "${SRC}" -xf "${SRC}/ginac-${GINAC_VERSION}.tar.bz2"
 ( cd "${SRC}/ginac-${GINAC_VERSION}" && \
-  ./configure "${COMMON[@]}" --disable-rpath PYTHON="${PYTHON}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
+  ./configure "${COMMON[@]}" --disable-rpath PYTHON="${PYTHON}" "${GINAC_CLN[@]}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
   make -C ginac -j"${JOBS}" && make -C ginac install && \
   { make install-pkgconfigDATA 2>/dev/null || install -m 644 ginac.pc "${STAGE}/lib/pkgconfig/"; } )
 
