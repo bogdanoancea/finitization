@@ -124,6 +124,16 @@
 * The r-universe builds now use current CRAN: the CRAN snapshot pin
   (`cran_version: 2025-01-15`) was removed from the r-universe configuration, because
   that snapshot's Rcpp no longer compiles on R >= 4.6.
+* On r-universe's macOS builders (detected by the `MY_UNIVERSE` environment variable),
+  `configure` now uses the prebuilt static GMP/CLN/GiNaC bundles when no system
+  libraries are found, also during check installs. The R-oldrel builders have GMP but
+  not GiNaC or CLN. Everywhere else nothing changes: CRAN and `R CMD check` installs
+  never download, and other installs download only with `FINITIZATION_ALLOW_DOWNLOAD=1`.
+* The macOS bundles are now version v1.0.1 of `finitization-macoslibs`: GMP 6.3.0,
+  CLN 1.3.7 and GiNaC 1.8.10 for arm64 and x86_64, built for macOS 12.0 or later
+  (the arm64 bundle of v1.0.0 was built for macOS 26). `configure` links them with
+  `-mmacosx-version-min=12.0` on both architectures. `tools/build-macoslibs.sh`
+  rebuilds them.
 
 ## Tests
 

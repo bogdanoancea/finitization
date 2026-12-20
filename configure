@@ -47,7 +47,17 @@ fi
 # User must explicitly opt in (non-CRAN convenience only).
 ALLOW_DOWNLOAD="${FINITIZATION_ALLOW_DOWNLOAD:-0}"
 
-echo "configure: OS=$OS ARCH=$UNAME_M CHECK_ENV=$CHECK_ENV"
+# Exception: r-universe macOS builders. They set MY_UNIVERSE, and the R-oldrel
+# builders have GMP but not GiNaC/CLN in /opt/R. There the bundled static
+# libraries are used if no system libraries are found, also in check installs.
+# CRAN and plain R CMD check never set MY_UNIVERSE, so they never download.
+RUNIVERSE_MACOS=0
+if [ "$OS" = macos ] && [ -n "${MY_UNIVERSE:-}" ]; then
+  RUNIVERSE_MACOS=1
+  ALLOW_DOWNLOAD=1
+fi
+
+echo "configure: OS=$OS ARCH=$UNAME_M CHECK_ENV=$CHECK_ENV RUNIVERSE_MACOS=$RUNIVERSE_MACOS"
 
 PKG_CONFIG="${PKG_CONFIG:-pkg-config}"
 
@@ -390,7 +400,8 @@ fi
 if [ "$FOUND_SYSTEM" -eq 0 ]; then
   # --- Policy when system libs not found ----------------------------------
   # In CHECK_ENV (CRAN/check), we must NOT download; fail with an informative message.
-  if [ "$CHECK_ENV" -eq 1 ]; then
+  # (Except on r-universe macOS builders, see RUNIVERSE_MACOS above.)
+  if [ "$CHECK_ENV" -eq 1 ] && [ "$RUNIVERSE_MACOS" -ne 1 ]; then
     cat >&2 <<'EOM'
 ERROR: No usable system libraries for GiNaC/CLN/GMP were found.
 This package requires system installations of GiNaC, CLN and GMP.
@@ -452,15 +463,18 @@ EOM
       BDIR="$PKG_ROOT/extlibs/linux/aarch64"
       ;;
     macos:x86_64)
-      BURL="https://github.com/bogdanoancea/finitization-macoslibs/releases/download/v1.0.0/finitization-x86_64-gmp+cln+ginac-static.zip"
+      BURL="https://github.com/bogdanoancea/finitization-macoslibs/releases/download/v1.0.1/finitization-x86_64-gmp+cln+ginac-static.zip"
       BDIR="$PKG_ROOT/extlibs/macos/x86_64"
       PKG_CXXFLAGS="${PKG_CXXFLAGS} -mmacosx-version-min=12.0"
       PKG_CFLAGS="${PKG_CFLAGS} -mmacosx-version-min=12.0"
       PKG_LIBS="${PKG_LIBS} -mmacosx-version-min=12.0"
       ;;
     macos:arm64)
-      BURL="https://github.com/bogdanoancea/finitization-macoslibs/releases/download/v1.0.0/finitization-arm64-gmp+cln+ginac-static.zip"
+      BURL="https://github.com/bogdanoancea/finitization-macoslibs/releases/download/v1.0.1/finitization-arm64-gmp+cln+ginac-static.zip"
       BDIR="$PKG_ROOT/extlibs/macos/arm64"
+      PKG_CXXFLAGS="${PKG_CXXFLAGS} -mmacosx-version-min=12.0"
+      PKG_CFLAGS="${PKG_CFLAGS} -mmacosx-version-min=12.0"
+      PKG_LIBS="${PKG_LIBS} -mmacosx-version-min=12.0"
       ;;
     *)
       echo "ERROR: No prebuilt bundle available for $OS/$BUNDLE_ARCH." >&2
@@ -470,7 +484,11 @@ EOM
 
   mkdir -p "$PKG_ROOT/extlibs" "$BDIR"
   ZIP="$PKG_ROOT/extlibs/$(basename "$BURL")"
-  echo "configure: Falling back to static bundles (FINITIZATION_ALLOW_DOWNLOAD=1): $BURL"
+  if [ "$RUNIVERSE_MACOS" -eq 1 ]; then
+    echo "configure: r-universe macOS build without system GiNaC/CLN; using static bundles: $BURL"
+  else
+    echo "configure: Falling back to static bundles (FINITIZATION_ALLOW_DOWNLOAD=1): $BURL"
+  fi
 
   if command -v curl >/dev/null 2>&1; then
     curl -L -o "$ZIP" "$BURL"
