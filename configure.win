@@ -33,14 +33,30 @@ unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH INCLUDE LIB
 unset CPPFLAGS CXXFLAGS CFLAGS LDFLAGS CXX11FLAGS CXX14FLAGS CXX17FLAGS
 
 # 1) Detect toolchain by presence, in order ucrt64 -> mingw64 -> static.posix
+#    (Windows ARM64: the clang-based aarch64 toolchain of Rtools, see below.)
 UCRT_PREFIX="/ucrt64"
 MINGW_PREFIX_CAND="/mingw64"
 STATIC_POSIX_PREFIX="/x86_64-w64-mingw32.static.posix"
+AARCH64_PREFIX="/aarch64-w64-mingw32.static.posix"
 
 TOOLCHAIN=""
 MINGW_PREFIX=""
 
-if [ -x "${UCRT_PREFIX}/bin/gcc" ]; then
+# Architecture of the R that runs this install (aarch64 on Windows ARM64).
+R_TARGET_ARCH=""
+for rs in "${R_HOME:-}/bin/Rscript.exe" "${R_HOME:-}/bin/Rscript"; do
+  if [ -x "$rs" ]; then
+    R_TARGET_ARCH="$("$rs" --vanilla -e 'cat(R.version$arch)' 2>/dev/null | tr -d '\r' || true)"
+    break
+  fi
+done
+echo "-> R architecture:     ${R_TARGET_ARCH:-unknown}"
+
+if [ "${R_TARGET_ARCH}" = "aarch64" ]; then
+  # Rtools45 for ARM64 is an LLVM/clang toolchain: no gcc, no g++.
+  TOOLCHAIN="aarch64"
+  MINGW_PREFIX="${AARCH64_PREFIX}"
+elif [ -x "${UCRT_PREFIX}/bin/gcc" ]; then
   TOOLCHAIN="ucrt64"
   MINGW_PREFIX="${UCRT_PREFIX}"
 elif [ -x "${MINGW_PREFIX_CAND}/bin/gcc" ]; then
@@ -68,17 +84,24 @@ echo "-> MINGW_PREFIX:       ${MINGW_PREFIX}"
 #    Keep /usr/bin for MSYS tools as usual.
 export PATH="${MINGW_PREFIX}/bin:/usr/bin"
 # echo "-> PATH (head): $(printf '%s' "$PATH" | sed 's/;/\n/g' | sed 's/:/\n/g' | head -n 4)"
-# (optional, extra safety) explicitly bind binutils so gcc never calls the wrong ones
-export AR="${MINGW_PREFIX}/bin/ar"
-export RANLIB="${MINGW_PREFIX}/bin/ranlib"
-export STRIP="${MINGW_PREFIX}/bin/strip"
-export NM="${MINGW_PREFIX}/bin/nm"
-export LD="${MINGW_PREFIX}/bin/ld"   # rarely needed, but forces the right ld.exe
+if [ "$TOOLCHAIN" != "aarch64" ]; then
+  # (optional, extra safety) explicitly bind binutils so gcc never calls the wrong ones
+  export AR="${MINGW_PREFIX}/bin/ar"
+  export RANLIB="${MINGW_PREFIX}/bin/ranlib"
+  export STRIP="${MINGW_PREFIX}/bin/strip"
+  export NM="${MINGW_PREFIX}/bin/nm"
+  export LD="${MINGW_PREFIX}/bin/ld"   # rarely needed, but forces the right ld.exe
+fi
 
 
 # 3) Toolchain sanity trace
-echo "-> gcc location: $(command -v gcc || true)"
-gcc -v 2>&1 | sed -n '1,12p' || true
+if [ "$TOOLCHAIN" = "aarch64" ]; then
+  echo "-> clang location: $(command -v clang || true)"
+  clang --version 2>&1 | sed -n '1,4p' || true
+else
+  echo "-> gcc location: $(command -v gcc || true)"
+  gcc -v 2>&1 | sed -n '1,12p' || true
+fi
 
 # 4) pkg-config discovery (prefer pkgconf, else pkg-config)
 if command -v pkgconf >/dev/null 2>&1; then
@@ -118,6 +141,11 @@ if [ -n "$PKGCFG" ] && "$PKGCFG" --exists gmp cln ginac 2>/dev/null; then
 
   # Prefer no runtime dep on libstdc++/libgcc DLLs for CRAN friendliness
   SHLIB_LDFLAGS_ADD="-static-libstdc++ -static-libgcc -s"
+  if [ "$TOOLCHAIN" = "aarch64" ]; then
+    # lld (the ARM64 linker) has no --exclude-libs; R's own link flags suffice.
+    PKG_LIBS="-L${MINGW_PREFIX}/lib $("$PKGCFG" --libs --static ginac cln gmp) -Wl,--gc-sections"
+    SHLIB_LDFLAGS_ADD=""
+  fi
 fi
 
 # 8) If not found, download a toolchain-specific static bundle
@@ -131,6 +159,7 @@ if [ "$FOUND_VIA_PKGCFG" -eq 0 ]; then
     ucrt64)       BUNDLE_FILE="finitization-ucrt64-gmp+cln+ginac-static.zip" ;;
     mingw64)      BUNDLE_FILE="finitization-mingw64-gmp+cln+ginac-static.zip" ;;
     static.posix) BUNDLE_FILE="finitization-static.posix-gmp+cln+ginac-static.zip" ;;
+    aarch64)      BUNDLE_FILE="finitization-aarch64-gmp+cln+ginac-static.zip" ;;
   esac
 
   BUNDLE_URL="${BUNDLE_BASE}/${BUNDLE_FILE}"
@@ -217,6 +246,19 @@ EOM
   PKG_LIBS="${GINAC_A} ${CLN_A} ${GMP_A} -Wl,-Bdynamic -Wl,--gc-sections -Wl,--exclude-libs,ALL"
 
   SHLIB_LDFLAGS_ADD="-static-libstdc++ -static-libgcc -s"
+  if [ "$TOOLCHAIN" = "aarch64" ]; then
+    # lld (the ARM64 linker) has no --exclude-libs or -Bdynamic; R's own link flags suffice.
+    PKG_LIBS="${GINAC_A} ${CLN_A} ${GMP_A} -Wl,--gc-sections"
+    SHLIB_LDFLAGS_ADD=""
+  fi
+fi
+
+# The x86_64 builds link with the chosen toolchain's g++ (see src/Makevars.win.in).
+# The ARM64 toolchain has no g++, so R's own linker (clang++) is kept there.
+if [ "$TOOLCHAIN" = "aarch64" ]; then
+  SHLIB_LD_LINE="# SHLIB_LD: R's default (clang++) on Windows ARM64"
+else
+  SHLIB_LD_LINE="override SHLIB_LD  :=\$(shell cygpath -m \"${MINGW_PREFIX}\")/bin/g++"
 fi
 
 # 9) Export RTOOLSxx_HOME (nice-to-have) based on cygpath of /ucrt64 if present
@@ -253,6 +295,7 @@ sed -e "s|@PKG_CPPFLAGS@|$(sed_escape "${PKG_CPPFLAGS}")|" \
     -e "s|@PKG_LIBS@|$(sed_escape "${PKG_LIBS}")|" \
     -e "s|@MINGW_PREFIX@|$(sed_escape "${MINGW_PREFIX}")|" \
     -e "s|@SHLIB_LDFLAGS_ADD@|$(sed_escape "${SHLIB_LDFLAGS_ADD:-}")|" \
+    -e "s|@SHLIB_LD_LINE@|$(sed_escape "${SHLIB_LD_LINE}")|" \
     src/Makevars.win.in > src/Makevars.win
 
 echo "configure.win: done."

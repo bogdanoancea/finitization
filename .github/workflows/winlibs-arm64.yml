@@ -1,0 +1,83 @@
+# Build the static GMP/CLN/GiNaC bundle for Windows ARM64 with Rtools45-aarch64
+# (clang), then install finitization from source against it and run the tests.
+# The bundle is uploaded as an artifact; publishing it as a release asset of
+# bogdanoancea/finitization-winlibs is a separate, manual step.
+name: Windows ARM64 libraries
+
+on:
+  workflow_dispatch:
+
+jobs:
+  winlibs-arm64:
+    runs-on: windows-11-arm
+    env:
+      RTOOLS45_AARCH64_HOME: C:\rtools45-aarch64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+
+      - name: Install Rtools45 for aarch64 (same installer as r-universe)
+        shell: pwsh
+        run: |
+          $rtools = $env:RTOOLS45_AARCH64_HOME
+          if (-not (Test-Path -path "$rtools\aarch64-w64-mingw32.static.posix\bin\clang.exe")) {
+            curl.exe -o rtools45.exe -L https://github.com/r-windows/rtools-chocolatey/releases/download/6768/rtools45-aarch64-6768-6492.exe
+            Start-Process "rtools45.exe" -argumentlist "/VERYSILENT /SUPPRESSMSGBOXES /DIR=$rtools" -wait
+            Remove-Item rtools45.exe
+          }
+          if (-not (Test-Path -path "$rtools\usr\bin\bash.exe")) { throw "Rtools was not installed in $rtools" }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Show R and toolchain
+        shell: pwsh
+        run: |
+          Rscript -e "cat(R.version.string, R.version`$arch, '\n')"
+          & "$env:RTOOLS45_AARCH64_HOME\usr\bin\bash.exe" -lc "ls /aarch64-w64-mingw32.static.posix/bin | head -50; ls /aarch64-w64-mingw32.static.posix/lib | grep -i gmp || true"
+
+      - name: Build the GMP/CLN/GiNaC bundle
+        shell: pwsh
+        run: |
+          $py = (Get-Command python).Source -replace '\\','/'
+          $env:PYTHON = (& "$env:RTOOLS45_AARCH64_HOME\usr\bin\cygpath.exe" -u $py)
+          $env:CHERE_INVOKING = "1"
+          & "$env:RTOOLS45_AARCH64_HOME\usr\bin\bash.exe" -lc "FORCE_TOOLCHAIN=aarch64 bash tools/build-winlibs.sh"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finitization-aarch64-gmp-cln-ginac-static
+          path: |
+            winlibs-build/finitization-aarch64-gmp+cln+ginac-static.zip
+            winlibs-build/SHA256SUMS.txt
+
+      - name: Install R dependencies
+        shell: Rscript {0}
+        run: |
+          install.packages(c("Rcpp", "rootSolve", "testthat", "extraDistr", "truncdist"),
+                           repos = "https://cloud.r-project.org")
+
+      - name: Install finitization against the local bundle
+        shell: pwsh
+        run: |
+          # configure.win uses a bundle already saved in extlibs/ instead of downloading it.
+          New-Item -ItemType Directory -Force extlibs | Out-Null
+          Copy-Item "winlibs-build/finitization-aarch64-gmp+cln+ginac-static.zip" extlibs/
+          R CMD INSTALL --preclean .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run the tests
+        shell: Rscript {0}
+        run: |
+          library(testthat)
+          library(finitization)
+          res <- as.data.frame(test_dir("tests/testthat", package = "finitization",
+                                        load_package = "installed", reporter = "summary",
+                                        stop_on_failure = FALSE))
+          cat("failed:", sum(res$failed), "errors:", sum(res$error), "passed:", sum(res$passed), "\n")
+          if (sum(res$failed) + sum(res$error) > 0) quit(status = 1)

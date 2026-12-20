@@ -10,7 +10,8 @@ override LOCAL_SOFT :=
 override LOCAL_LIBS  :=
 override LOCAL_CPPFLAGS :=
 
-override SHLIB_LD  :=$(shell cygpath -m "@MINGW_PREFIX@")/bin/g++
+# x86_64: link with the toolchain's g++; Windows ARM64: R's default linker.
+@SHLIB_LD_LINE@
 
 ## optional: avoid runtime dep on libstdc++/libgcc DLLs
 override SHLIB_LDFLAGS += @SHLIB_LDFLAGS_ADD@

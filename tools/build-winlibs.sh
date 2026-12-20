@@ -18,6 +18,10 @@
 #   FORCE_TOOLCHAIN=static.posix bash tools/build-winlibs.sh   # pick toolchain
 #   BUILD_GMP=1 bash tools/build-winlibs.sh    # build GMP instead of using Rtools'
 #
+# On Windows ARM64 (Rtools45 for aarch64, C:\rtools45-aarch64) the script uses the
+# clang toolchain under /aarch64-w64-mingw32.static.posix and packs
+# finitization-aarch64-gmp+cln+ginac-static.zip (FORCE_TOOLCHAIN=aarch64).
+#
 # The toolchain is chosen in the same order as configure.win (ucrt64,
 # static.posix, mingw64), so the bundle matches what configure.win downloads.
 #
@@ -38,7 +42,10 @@ GINAC_VERSION="${GINAC_VERSION:-1.8.10}"   # ginac.de keeps only the latest rele
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
 
 # ---- toolchain: ucrt64 (preferred), mingw64, or static.posix (Rtools) -----
-if   [ -x /ucrt64/bin/gcc ];                          then TOOLCHAIN=ucrt64;       TC_PREFIX=/ucrt64
+# Windows ARM64 (Rtools for aarch64): clang toolchain, no gcc.
+if   [ -x /aarch64-w64-mingw32.static.posix/bin/clang ] && \
+     [ ! -x /x86_64-w64-mingw32.static.posix/bin/gcc ]; then TOOLCHAIN=aarch64;    TC_PREFIX=/aarch64-w64-mingw32.static.posix
+elif [ -x /ucrt64/bin/gcc ];                          then TOOLCHAIN=ucrt64;       TC_PREFIX=/ucrt64
 elif [ -x /x86_64-w64-mingw32.static.posix/bin/gcc ]; then TOOLCHAIN=static.posix; TC_PREFIX=/x86_64-w64-mingw32.static.posix
 elif [ -x /mingw64/bin/gcc ];                         then TOOLCHAIN=mingw64;      TC_PREFIX=/mingw64
 else echo "No MinGW gcc found under /ucrt64, /x86_64-w64-mingw32.static.posix or /mingw64." >&2; exit 1
@@ -49,6 +56,7 @@ case "${FORCE_TOOLCHAIN:-}" in
   ucrt64)       TOOLCHAIN=ucrt64;       TC_PREFIX=/ucrt64 ;;
   mingw64)      TOOLCHAIN=mingw64;      TC_PREFIX=/mingw64 ;;
   static.posix) TOOLCHAIN=static.posix; TC_PREFIX=/x86_64-w64-mingw32.static.posix ;;
+  aarch64)      TOOLCHAIN=aarch64;      TC_PREFIX=/aarch64-w64-mingw32.static.posix ;;
   *) echo "Unknown FORCE_TOOLCHAIN=${FORCE_TOOLCHAIN}" >&2; exit 1 ;;
 esac
 
@@ -60,11 +68,24 @@ unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH CPPFLAGS LDFLAGS
 
 # Use the toolchain's compilers explicitly (configure would otherwise look for
 # x86_64-w64-mingw32-gcc first, which Rtools does not have).
-export CC="${TC_PREFIX}/bin/gcc"
-export CXX="${TC_PREFIX}/bin/g++"
-export AR="${TC_PREFIX}/bin/ar"
-export RANLIB="${TC_PREFIX}/bin/ranlib"
-export NM="${TC_PREFIX}/bin/nm"
+if [ "${TOOLCHAIN}" = "aarch64" ]; then
+  HOST_TRIPLET=aarch64-w64-mingw32
+  export CC="${TC_PREFIX}/bin/clang"
+  export CXX="${TC_PREFIX}/bin/clang++"
+  # llvm-mingw ships the LLVM binutils; fall back to the GNU names if present.
+  for t in AR:ar RANLIB:ranlib NM:nm; do
+    v=${t%%:*}; n=${t#*:}
+    if [ -x "${TC_PREFIX}/bin/llvm-${n}" ]; then export "${v}=${TC_PREFIX}/bin/llvm-${n}"
+    else export "${v}=${TC_PREFIX}/bin/${n}"; fi
+  done
+else
+  HOST_TRIPLET=x86_64-w64-mingw32
+  export CC="${TC_PREFIX}/bin/gcc"
+  export CXX="${TC_PREFIX}/bin/g++"
+  export AR="${TC_PREFIX}/bin/ar"
+  export RANLIB="${TC_PREFIX}/bin/ranlib"
+  export NM="${TC_PREFIX}/bin/nm"
+fi
 echo "Toolchain: ${TOOLCHAIN} (${TC_PREFIX})"
 echo "CC:  ${CC} ($("${CC}" -dumpversion 2>&1))"
 echo "CXX: ${CXX} ($("${CXX}" -dumpversion 2>&1))"
@@ -130,7 +151,10 @@ mkdir -p "${SRC}" "${STAGE}"
 export CFLAGS="-O2"
 export CXXFLAGS="-O2 -std=gnu++17"
 export PKG_CONFIG_PATH="${STAGE}/lib/pkgconfig"
-COMMON=(--prefix="${STAGE}" --enable-static --disable-shared --host=x86_64-w64-mingw32 --build=x86_64-w64-mingw32)
+COMMON=(--prefix="${STAGE}" --enable-static --disable-shared --host="${HOST_TRIPLET}" --build="${HOST_TRIPLET}")
+# GMP and CLN have no assembly for aarch64-w64-mingw32 (Windows ARM64 ABI); use C.
+GMP_EXTRA=(); CLN_CPPFLAGS=""
+if [ "${TOOLCHAIN}" = "aarch64" ]; then GMP_EXTRA=(--disable-assembly); CLN_CPPFLAGS="-DNO_ASM"; fi
 
 # On failure, show the end of the config.log of the step that failed.
 CURRENT=""
@@ -184,7 +208,7 @@ else
   CURRENT="gmp-${GMP_VERSION}"
   fetch "gmp-${GMP_VERSION}.tar.xz" "https://gmplib.org/download/gmp/gmp-${GMP_VERSION}.tar.xz" "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz"
   rm -rf "${SRC}/gmp-${GMP_VERSION}"; tar -C "${SRC}" -xf "${SRC}/gmp-${GMP_VERSION}.tar.xz"
-  ( cd "${SRC}/gmp-${GMP_VERSION}" && ./configure "${COMMON[@]}" --enable-cxx && make -j"${JOBS}" && make check -j"${JOBS}" && make install )
+  ( cd "${SRC}/gmp-${GMP_VERSION}" && ./configure "${COMMON[@]}" "${GMP_EXTRA[@]}" --enable-cxx && make -j"${JOBS}" && make check -j"${JOBS}" && make install )
 fi
 
 # ---- CLN -------------------------------------------------------------------
@@ -195,7 +219,7 @@ else
 fetch "cln-${CLN_VERSION}.tar.bz2" "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2" "https://deb.debian.org/debian/pool/main/c/cln/cln_${CLN_VERSION}.orig.tar.bz2"
 rm -rf "${SRC}/cln-${CLN_VERSION}"; tar -C "${SRC}" -xf "${SRC}/cln-${CLN_VERSION}.tar.bz2"
 ( cd "${SRC}/cln-${CLN_VERSION}" && \
-  ./configure "${COMMON[@]}" --with-gmp="${STAGE}" CPPFLAGS="-I${STAGE}/include" LDFLAGS="-L${STAGE}/lib" && \
+  ./configure "${COMMON[@]}" --with-gmp="${STAGE}" CPPFLAGS="-I${STAGE}/include ${CLN_CPPFLAGS}" LDFLAGS="-L${STAGE}/lib" && \
   make -j"${JOBS}" && make install )
 fi
 
@@ -217,7 +241,7 @@ cat > "${STAGE}/VERSIONS.txt" <<EOV
 gmp ${GMP_VERSION}
 cln ${CLN_VERSION}
 ginac ${GINAC_VERSION}
-toolchain ${TOOLCHAIN}, gcc $(gcc -dumpversion)
+toolchain ${TOOLCHAIN}, $(basename "${CC}") $("${CC}" -dumpversion)
 built $(date -u +%Y-%m-%dT%H:%MZ)
 EOV
 BUNDLE="finitization-${TOOLCHAIN}-gmp+cln+ginac-static.zip"
