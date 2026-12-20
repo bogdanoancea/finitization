@@ -121,6 +121,9 @@
   GPL (>= 2)).
 * Windows builds now request C++17, as the other platforms already did (was C++14,
   which `R CMD check` reported in a NOTE).
+* The r-universe builds now use current CRAN: the CRAN snapshot pin
+  (`cran_version: 2025-01-15`) was removed from the r-universe configuration, because
+  that snapshot's Rcpp no longer compiles on R >= 4.6.
 
 ## Tests
 
