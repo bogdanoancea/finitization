@@ -68,7 +68,8 @@ jobs:
           # configure.win uses a bundle already saved in extlibs/ instead of downloading it.
           New-Item -ItemType Directory -Force extlibs | Out-Null
           Copy-Item "winlibs-build/finitization-aarch64-gmp+cln+ginac-static.zip" extlibs/
-          R CMD INSTALL --preclean .
+          # "R" is a PowerShell alias (Invoke-History); call R.exe explicitly.
+          R.exe CMD INSTALL --preclean .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run the tests
