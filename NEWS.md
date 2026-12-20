@@ -134,6 +134,13 @@
   (the arm64 bundle of v1.0.0 was built for macOS 26). `configure` links them with
   `-mmacosx-version-min=12.0` on both architectures. `tools/build-macoslibs.sh`
   rebuilds them.
+* Windows ARM64 is supported. `configure.win` detects an aarch64 R, uses the clang
+  toolchain of Rtools45 for aarch64 and downloads
+  `finitization-aarch64-gmp+cln+ginac-static.zip` (static GMP 6.3.0, CLN 1.3.7,
+  GiNaC 1.8.10) from `finitization-winlibs`; the package is linked with R's own
+  clang++ there. `tools/build-winlibs.sh` builds this bundle, and the workflow
+  `.github/workflows/winlibs-arm64.yml` builds it on GitHub's Windows ARM runner,
+  installs the package against it and runs the tests.
 
 ## Tests
 
