@@ -19,7 +19,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 This vignette reproduces the operations-management application of the paper
-(Section 6.2, Table 13), using real demand data for car parts.
+(Section 6.2, Table 7), using real demand data for car parts.
 
 ## The economic question
 

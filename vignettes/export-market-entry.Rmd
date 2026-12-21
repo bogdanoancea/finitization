@@ -19,7 +19,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 This vignette reproduces the international-trade application of the paper
-(Section 6.3, Table 14). It uses a finitized distribution for the number of
+(Section 6.3, Table 8). It uses a finitized distribution for the number of
 new export markets a firm enters per year and shows both what finitization
 preserves and where it does not help.
 
