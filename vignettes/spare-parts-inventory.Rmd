@@ -112,6 +112,25 @@ truncation and 62% under capping. The finitized representation gives the
 exact mean and variance of total demand, because both are sums of item-level
 moments, and hence the correct stock level and the intended service level.
 
+These service levels hold under the fitted Poisson model. Observed total demand
+varies more than the model allows, so we also check in how many of the observed
+months each stock level would have covered demand:
+
+```{r observed}
+total <- rowSums(carparts[, names(lambda)], na.rm = TRUE)
+range(total)
+planned <- rbind(plan(2), plan(3))
+planned$months_covered <- sapply(planned$base_stock, function(S) mean(total <= S))
+knitr::kable(planned[, c("n", "model", "base_stock", "service", "months_covered")],
+             digits = c(0, 0, 0, 3, 3))
+```
+
+A stock of 818 units would have covered demand in 71% of the 51 months, against
+31% for the 740 units planned under truncation with $n = 2$. The order of the
+models is the same, but the service levels above compare the bounded models with
+the fitted Poisson model and are not forecasts of the service this stock would
+deliver.
+
 Moment preservation does not help decisions that depend on the shape of a
 single item's demand distribution, such as the newsvendor quantity of one
 part; the gain comes from pooled quantities, which depend on item-level means
