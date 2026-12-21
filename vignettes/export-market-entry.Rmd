@@ -18,10 +18,9 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-This vignette reproduces the international-trade application of the paper
-(Section 6.3, Table 8). It uses a finitized distribution for the number of
-new export markets a firm enters per year and shows both what finitization
-preserves and where it does not help.
+This vignette presents an application in international trade. It uses a
+finitized distribution for the number of new export markets a firm enters per
+year and shows both what finitization preserves and where it does not help.
 
 ## The economic question
 
@@ -33,11 +32,12 @@ exporters typically start with one market and expand slowly (Eaton, Eslava,
 Kugler and Tybout 2008).
 
 We use a reduced-form version of this process. Each year a firm enters $K$
-new destinations, with $K$ Poisson with mean $\lambda$, but at most $n$ per
-year because of entry costs and limited managerial capacity. Each market it
-serves is abandoned with probability $\delta$ per year. Starting as a
-non-exporter, we compute the exact distribution of the number of markets
-served after $T$ years. The calibration is illustrative.
+new destinations, with $K$ Poisson with mean $\lambda$. Each market it serves is
+abandoned with probability $\delta$ per year. Starting as a non-exporter, we
+compute the exact distribution of the number of markets served after $T$ years.
+To keep the model small, yearly entry is restricted to $\{0, \dots, n\}$, and we
+ask how closely each bounded model follows the unbounded one. The calibration
+is illustrative.
 
 ```{r calibration}
 library(finitization)

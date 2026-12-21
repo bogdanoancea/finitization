@@ -2,7 +2,7 @@
 
 test_that("Finitized Negative Binomial satisfies probability axioms (pmf sums to 1, bounds, CDF hits 1)", {
 
-    # Stay safely inside MFPS by choosing small q (as in your paper examples)
+    # Stay safely inside MFPS by choosing small q
     # and moderate n. Adjust/extend as you like.
     cases <- list(
         list(n = 2, k = 2, q = 0.10),

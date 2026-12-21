@@ -1,4 +1,4 @@
-## Timing of the runtime MFPS check (editor point 3, Reviewer 1 major point 7).
+## Timing of the runtime MFPS check.
 ##
 ## Compares every d/p/q/r function with check_mfps = TRUE (default) and
 ## check_mfps = FALSE, for parameters inside the MFPS. It also reports what

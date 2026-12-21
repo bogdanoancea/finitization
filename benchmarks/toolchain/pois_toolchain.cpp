@@ -1,5 +1,5 @@
 // Normalized Poisson RNG cost under different compilers on the same machine
-// (Reviewer 1, comment 4: separating compiler/standard library from OS).
+// (separating compiler/standard library from OS).
 //
 // Measures, for lambda = 1, the mean nanoseconds per call of
 //   - std::uniform_real_distribution<double>  (T_unif)

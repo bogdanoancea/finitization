@@ -18,10 +18,10 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-This vignette reproduces the labor-economics application of the paper
-(Section 6.1, Table 6). It shows how a finitized distribution can be used as a
-bounded, moment-preserving model of a count-valued shock in a dynamic economic
-model, and compares it with truncation and capping.
+This vignette presents an application in labor economics. It shows how a
+finitized distribution can be used as a bounded, moment-preserving model of a
+count-valued shock in a dynamic economic model, and compares it with truncation
+and capping.
 
 ## The economic question
 
