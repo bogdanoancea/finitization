@@ -1,0 +1,71 @@
+pois      n= 1 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 1 par= NA  #roots=1  root= 0.715331862959162  |root-closed|=     0.0  |pkg-closed|=4.62e-16
+binom     n= 1 par= 10  #roots=1  root=               0.1  |root-closed|=     0.0  |pkg-closed|=0.0
+binom     n= 1 par= 25  #roots=1  root=              0.04  |root-closed|=2.93e-403  |pkg-closed|=0.0
+negbinom  n= 1 par=  1  #roots=1  root=               0.5  |root-closed|=     0.0  |pkg-closed|=0.0
+negbinom  n= 1 par=  2  #roots=1  root= 0.333333333333333  |root-closed|=1.78e-402  |pkg-closed|=3.33e-15
+negbinom  n= 1 par=  5  #roots=1  root= 0.166666666666667  |root-closed|=8.89e-403  |pkg-closed|=2.67e-15
+pois      n= 2 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 2 par= NA  #roots=1  root= 0.440423087745382  |root-closed|=2.03e-407  |pkg-closed|=5.99e-17
+binom     n= 2 par= 10  #roots=1  root= 0.111111111111111  |root-closed|=1.48e-403  |pkg-closed|=2.21e-14
+binom     n= 2 par= 25  #roots=1  root=0.0416666666666667  |root-closed|=2.22e-403  |pkg-closed|=5.83e-14
+negbinom  n= 2 par=  1  #roots=1  root= 0.333333333333333  |root-closed|=1.78e-402  |pkg-closed|=1.33e-14
+negbinom  n= 2 par=  2  #roots=1  root=              0.25  |root-closed|=2.54e-408  |pkg-closed|=1.7e-14
+negbinom  n= 2 par=  5  #roots=1  root= 0.142857142857143  |root-closed|=1.14e-402  |pkg-closed|=1.89e-14
+pois      n= 3 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 3 par= NA  #roots=1  root= 0.311580112453702  |root-closed|=4.73e-406  |pkg-closed|=2.48e-16
+binom     n= 3 par= 10  #roots=1  root=             0.125  |root-closed|=     0.0  |pkg-closed|=3.0e-14
+binom     n= 3 par= 25  #roots=1  root=0.0434782608695652  |root-closed|=2.61e-403  |pkg-closed|=7.85e-14
+negbinom  n= 3 par=  1  #roots=1  root=              0.25  |root-closed|=     0.0  |pkg-closed|=3.0e-14
+negbinom  n= 3 par=  2  #roots=1  root=               0.2  |root-closed|=5.33e-403  |pkg-closed|=3.3e-14
+negbinom  n= 3 par=  5  #roots=1  root=             0.125  |root-closed|=     0.0  |pkg-closed|=3.6e-14
+pois      n= 4 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 4 par= NA  #roots=1  root= 0.239701897957176  |root-closed|=5.65e-406  |pkg-closed|=5.09e-17
+binom     n= 4 par= 10  #roots=1  root= 0.142857142857143  |root-closed|=1.14e-402  |pkg-closed|=4.29e-14
+binom     n= 4 par= 25  #roots=1  root=0.0454545454545455  |root-closed|=6.06e-404  |pkg-closed|=1.63e-13
+negbinom  n= 4 par=  1  #roots=1  root=               0.2  |root-closed|=5.33e-403  |pkg-closed|=4.8e-14
+negbinom  n= 4 par=  2  #roots=1  root= 0.166666666666667  |root-closed|=8.89e-403  |pkg-closed|=5.07e-14
+negbinom  n= 4 par=  5  #roots=1  root= 0.111111111111111  |root-closed|=1.48e-403  |pkg-closed|=7.81e-14
+pois      n= 5 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 5 par= NA  #roots=1  root= 0.194324903756141  |root-closed|=4.27e-404  |pkg-closed|=8.36e-17
+binom     n= 5 par= 10  #roots=1  root= 0.166666666666667  |root-closed|=8.89e-403  |pkg-closed|=5.37e-14
+binom     n= 5 par= 25  #roots=1  root=0.0476190476190476  |root-closed|=1.59e-403  |pkg-closed|=1.53e-13
+negbinom  n= 5 par=  1  #roots=1  root= 0.166666666666667  |root-closed|=8.89e-403  |pkg-closed|=6.67e-14
+negbinom  n= 5 par=  2  #roots=1  root= 0.142857142857143  |root-closed|=1.14e-402  |pkg-closed|=6.89e-14
+negbinom  n= 5 par=  5  #roots=1  root=               0.1  |root-closed|=2.67e-403  |pkg-closed|=7.26e-14
+pois      n= 6 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 6 par= NA  #roots=1  root=  0.16320992795591  |root-closed|=9.42e-403  |pkg-closed|=1.27e-16
+binom     n= 6 par= 10  #roots=1  root=               0.2  |root-closed|=5.33e-403  |pkg-closed|=6.0e-14
+binom     n= 6 par= 25  #roots=1  root=              0.05  |root-closed|=1.33e-403  |pkg-closed|=8.91e-14
+negbinom  n= 6 par=  1  #roots=1  root= 0.142857142857143  |root-closed|=1.14e-402  |pkg-closed|=8.59e-14
+negbinom  n= 6 par=  2  #roots=1  root=             0.125  |root-closed|=1.27e-408  |pkg-closed|=8.8e-14
+negbinom  n= 6 par=  5  #roots=1  root=0.0909090909090909  |root-closed|=1.21e-403  |pkg-closed|=5.14e-14
+pois      n= 7 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 7 par= NA  #roots=1  root= 0.140596521000303  |root-closed|=5.79e-402  |pkg-closed|=5.77e-17
+binom     n= 7 par= 10  #roots=1  root=              0.25  |root-closed|=     0.0  |pkg-closed|=6.0e-14
+binom     n= 7 par= 25  #roots=1  root=0.0526315789473684  |root-closed|=1.05e-403  |pkg-closed|=2.46e-13
+negbinom  n= 7 par=  1  #roots=1  root=             0.125  |root-closed|=     0.0  |pkg-closed|=1.05e-13
+negbinom  n= 7 par=  2  #roots=1  root= 0.111111111111111  |root-closed|=1.48e-403  |pkg-closed|=1.53e-13
+negbinom  n= 7 par=  5  #roots=1  root=0.0833333333333333  |root-closed|=4.44e-403  |pkg-closed|=1.11e-13
+pois      n= 8 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 8 par= NA  #roots=1  root= 0.123440937047278  |root-closed|=1.34e-400  |pkg-closed|=3.16e-16
+binom     n= 8 par= 10  #roots=1  root= 0.333333333333333  |root-closed|=1.78e-402  |pkg-closed|=4.63e-14
+binom     n= 8 par= 25  #roots=1  root=0.0555555555555556  |root-closed|=7.41e-404  |pkg-closed|=2.17e-13
+negbinom  n= 8 par=  1  #roots=1  root= 0.111111111111111  |root-closed|=1.48e-403  |pkg-closed|=1.78e-13
+negbinom  n= 8 par=  2  #roots=1  root=               0.1  |root-closed|=2.67e-403  |pkg-closed|=1.26e-13
+negbinom  n= 8 par=  5  #roots=1  root=0.0769230769230769  |root-closed|=5.13e-403  |pkg-closed|=2.36e-13
+pois      n= 9 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n= 9 par= NA  #roots=1  root= 0.109990608975997  |root-closed|=1.07e-398  |pkg-closed|=3.89e-16
+binom     n= 9 par= 10  #roots=1  root=               0.5  |root-closed|=     0.0  |pkg-closed|=0.0
+binom     n= 9 par= 25  #roots=1  root=0.0588235294117647  |root-closed|=3.82e-404  |pkg-closed|=7.65e-14
+negbinom  n= 9 par=  1  #roots=1  root=               0.1  |root-closed|=2.67e-403  |pkg-closed|=1.43e-13
+negbinom  n= 9 par=  2  #roots=1  root=0.0909090909090909  |root-closed|=1.21e-403  |pkg-closed|=8.17e-14
+negbinom  n= 9 par=  5  #roots=1  root=0.0714285714285714  |root-closed|=5.71e-403  |pkg-closed|=1.48e-13
+pois      n=10 par= NA  #roots=1  root=               1.0  |root-closed|=     0.0  |pkg-closed|=0.0
+log       n=10 par= NA  #roots=1  root=0.0991677045308678  |root-closed|=3.68e-398  |pkg-closed|=1.47e-16
+binom     n=10 par= 10  #roots=0  root=                 -  |root-closed|=       -  |pkg-closed|=0.0
+binom     n=10 par= 25  #roots=1  root=            0.0625  |root-closed|=     0.0  |pkg-closed|=3.38e-13
+negbinom  n=10 par=  1  #roots=1  root=0.0909090909090909  |root-closed|=1.21e-403  |pkg-closed|=9.17e-14
+negbinom  n=10 par=  2  #roots=1  root=0.0833333333333333  |root-closed|=4.44e-403  |pkg-closed|=1.66e-13
+negbinom  n=10 par=  5  #roots=1  root=0.0666666666666667  |root-closed|=6.22e-403  |pkg-closed|=3.62e-13
+max |package MFPS - closed form| = 3.62e-13

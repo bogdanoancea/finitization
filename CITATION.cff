@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "finitization: Moment-Preserving Finitization for Power-Series Distributions"
+abstract: >-
+  An R package that implements the finitization of discrete probability
+  distributions, a technique that approximates a distribution by preserving a
+  finite number of moments. The finitized distributions enable faster random
+  variate generation than inverse transform sampling and are useful in
+  simulation and statistical modeling.
+authors:
+  - family-names: Oancea
+    given-names: Bogdan
+    orcid: "https://orcid.org/0000-0001-6987-5137"
+version: 0.2.0
+date-released: "2026-12-23"
+license: GPL-3.0-only
+repository-code: "https://github.com/bogdanoancea/finitization"
+keywords:
+  - R
+  - finitization
+  - power-series distributions
+  - moment preservation
+  - random variate generation
+  - simulation

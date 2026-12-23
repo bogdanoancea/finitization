@@ -19,7 +19,7 @@
   n >= 8) no longer branches on the alias comparison: the result is read from a small table
   indexed by the comparison. For skewed pmfs, such as the Poisson with a small parameter, that
   branch was mispredicted on a large share of draws, so the sampler was 2.5 to 3 times slower
-  than for flat pmfs. The draws are bit-identical to version 0.2.0's for the same seed; only
+  than for flat pmfs. The draws are bit-identical to those of earlier builds for the same seed; only
   the speed changes (on an Apple M2, `rpois(3, 0.1, 1e6)` on the alias path: 10.3 to 3.7 ns per
   draw; `rpois(9, 0.8, 1e6)` on macOS: 9.6 to 3.7 ns per draw).
 * The small-support CDF ladder that macOS builds used for n <= 7 has been removed: with the

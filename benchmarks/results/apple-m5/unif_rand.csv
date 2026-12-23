@@ -1,0 +1,6 @@
+machine,run,iters,ns_per_call
+apple-m5,1,2e+08,2.19441146
+apple-m5,2,2e+08,2.27626021
+apple-m5,3,2e+08,2.249596875
+apple-m5,4,2e+08,2.208943335
+apple-m5,5,2e+08,2.20153979

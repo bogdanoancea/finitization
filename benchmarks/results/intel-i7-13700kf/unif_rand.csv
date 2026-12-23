@@ -1,0 +1,6 @@
+machine,run,iters,ns_per_call
+intel-i7-13700kf,1,2e+08,2.635753
+intel-i7-13700kf,2,2e+08,2.625554
+intel-i7-13700kf,3,2e+08,2.6305455
+intel-i7-13700kf,4,2e+08,2.6082725
+intel-i7-13700kf,5,2e+08,2.601455

@@ -1,0 +1,14 @@
+key,value
+sysname,Windows
+release,10 x64
+machine,x86-64
+R,R version 4.5.2 (2025-10-31 ucrt)
+R_platform,x86_64-w64-mingw32
+logical_cores,24
+physical_cores,16
+CXX,g++ -std=gnu++17
+CXXFLAGS,-O2 -Wall -mfpmath=sse -msse2 -mstackrealign
+user_makevars,none
+finitization,0.2.0
+Rcpp,1.1.1
+cpu,Name : 13th Gen Intel(R) Core(TM) i7-13700KF | NumberOfCores : 16 | NumberOfLogicalProcessors : 24 | MaxClockSpeed : 3400 | L2CacheSize : 24576 | L3CacheSize : 30720

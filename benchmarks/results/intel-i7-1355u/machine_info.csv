@@ -1,0 +1,14 @@
+key,value
+sysname,Windows
+release,10 x64
+machine,x86-64
+R,R version 4.6.2 (2026-10-29 ucrt)
+R_platform,x86_64-w64-mingw32
+logical_cores,12
+physical_cores,10
+CXX,g++ -std=gnu++20
+CXXFLAGS,-O2 -Wall -mfpmath=sse -msse2 -mstackrealign
+user_makevars,none
+finitization,0.2.0
+Rcpp,1.1.2
+cpu,Name : 13th Gen Intel(R) Core(TM) i7-1355U | NumberOfCores : 10 | NumberOfLogicalProcessors : 12 | MaxClockSpeed : 1700 | L2CacheSize : 6656 | L3CacheSize : 12288

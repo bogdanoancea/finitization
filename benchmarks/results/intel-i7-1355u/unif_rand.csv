@@ -1,0 +1,6 @@
+machine,run,iters,ns_per_call
+intel-i7-1355u,1,2e+08,2.9556075
+intel-i7-1355u,2,2e+08,3.2396805
+intel-i7-1355u,3,2e+08,2.8954355
+intel-i7-1355u,4,2e+08,3.002484
+intel-i7-1355u,5,2e+08,3.00551

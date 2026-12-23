@@ -1,0 +1,25 @@
+"family","what","mean","lo","hi","cpu","os","R","finitization","replicates"
+"Poisson","ms_parent",20.292,20.1435099528076,20.4404900471925,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Poisson","ms_sample.int",9.37999999999997,9.26445165278547,9.49554834721447,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Poisson","ms_finitized",7.46000000000006,7.33618801038374,7.58381198961638,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Poisson","speedup_parent/finitized",2.72697262464087,2.68822257417799,2.76572267510375,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Poisson","speedup_sample.int/finitized",1.26119737604118,1.2364340514934,1.28596070058895,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Poisson","speedup_parent/sample.int",2.16662144058947,2.13995701453943,2.1932858666395,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","ms_parent",144.319999999999,143.513222463662,145.126777536336,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","ms_sample.int",13.8959999999998,13.7810294124424,14.0109705875572,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","ms_finitized",7.6679999999998,7.52111713190319,7.81488286809641,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","speedup_parent/finitized",18.9025187828083,18.5351632829626,19.2698742826539,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","speedup_sample.int/finitized",1.81964324673912,1.78398229700922,1.85530419646901,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"NegBin","speedup_parent/sample.int",10.393200817985,10.2978850249115,10.4885166110585,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","ms_parent",65.5200000000013,64.9281927827689,66.1118072172338,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","ms_sample.int",16.0120000000001,15.9071242010252,16.1168757989749,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","ms_finitized",7.66399999999994,7.50305363053608,7.8249463694638,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","speedup_parent/finitized",8.59254097828576,8.40505627775236,8.78002567881916,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","speedup_sample.int/finitized",2.09881393326827,2.05924803154682,2.13837983498973,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Binomial","speedup_parent/sample.int",4.09337460126215,4.05302964625075,4.13371955627355,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","ms_parent",51.2480000000003,50.5239553014421,51.9720446985586,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","ms_sample.int",8.74400000000001,8.65502119606204,8.83297880393797,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","ms_finitized",7.42399999999984,7.28589467367117,7.56210532632851,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","speedup_parent/finitized",6.93353772676717,6.76429698590167,7.10277846763267,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","speedup_sample.int/finitized",1.18228715877121,1.15877582944237,1.20579848810006,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50
+"Logarithmic","speedup_parent/sample.int",5.86807026497827,5.76763451169031,5.96850601826624,"Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz","Windows 10 x64","R version 4.5.2 (2025-10-31 ucrt)","0.2.0",50

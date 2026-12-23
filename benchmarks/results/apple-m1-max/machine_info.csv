@@ -1,0 +1,14 @@
+key,value
+sysname,Darwin
+release,25.6.0
+machine,arm64
+R,R version 4.6.1 (2026-06-24)
+R_platform,aarch64-apple-darwin23
+logical_cores,10
+physical_cores,10
+CXX,clang++ -arch arm64 -std=gnu++20
+CXXFLAGS,-falign-functions=64 -Wall -g -O2 -O3 -mcpu=apple-m2
+user_makevars,LDFLAGS += -L/opt/homebrew/opt/libomp/lib -lomp | CPPFLAGS += -I/opt/homebrew/opt/libomp/include -Xclang -fopenmp | CXXFLAGS += -O3 -mcpu=apple-m2 | CXX17FLAGS += -O3 -mcpu=apple-m2
+finitization,0.2.0
+Rcpp,1.1.2
+cpu,Apple M1 Max

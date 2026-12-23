@@ -1,0 +1,14 @@
+key,value
+sysname,Windows
+release,10 x64
+machine,x86-64
+R,R version 4.5.2 (2025-10-31 ucrt)
+R_platform,x86_64-w64-mingw32
+logical_cores,8
+physical_cores,4
+CXX,g++ -std=gnu++17
+CXXFLAGS,-O2 -Wall -mfpmath=sse -msse2 -mstackrealign
+user_makevars,CXX11FLAGS +=-O3
+finitization,0.2.0
+Rcpp,1.0.14
+cpu,Name : Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz | NumberOfCores : 4 | NumberOfLogicalProcessors : 8 | MaxClockSpeed : 2712 | L2CacheSize : 1024 | L3CacheSize : 8192

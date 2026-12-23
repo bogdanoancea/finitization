@@ -1,0 +1,14 @@
+key,value
+sysname,Darwin
+release,21.6.0
+machine,x86_64
+R,R version 4.0.2 (2020-06-22)
+R_platform,x86_64-apple-darwin17.0
+logical_cores,8
+physical_cores,4
+CXX,clang++ -mmacosx-version-min=10.13 -std=gnu++11
+CXXFLAGS,-Wall -g -O2
+user_makevars,#CFLAGS +=             -O3 -Wall -pipe -pedantic -std=gnu99 | #CXXFLAGS +=           -O3  -pipe -Wno-unused -pedantic -std=c++1y |  | #VER=-4.6 | #VER=-4.7 | #VER=-9 | #CC=ccache gcc$(VER) | #CXX=ccache g++$(VER) | #SHLIB_CXXLD=g++$(VER) | #FC=ccache gfortran | #F77=ccache gfortran | #MAKE=make  |  | CXX11FLAGS = -std=c++11 -O3 |  | #CC=/usr/local/Cellar/llvm/10.0.0_3/bin/clang  | #CXX=/usr/local/Cellar/llvm/10.0.0_3/bin/clang++  | #CXX1X=/usr/local/Cellar/llvm/10.0.0_3/bin/clang++  | #CXX11=/usr/local/Cellar/llvm/10.0.0_3/bin/clang++  | #SHLIB_CXXLD=/usr/local/Cellar/llvm/10.0.0_3/bin/clang++ | #FC=/usr/local/gfortran/bin/gfortran | #FLIBS= -L /usr/local/gfortran/lib/gcc/x86_64-apple-darwin16/6.3.0 -L /usr/local/gfortran/lib -lgfortran -lquadmath -lm |  | MAKE=make -j8 | #LLVM_LOC = /usr/local/Cellar/llvm/10.0.0_3 | #LDFLAGS=-L/usr/local/opt/gettext/lib -L$(LLVM_LOC)/lib -Wl   | #CPPFLAGS=-I/usr/local/opt/gettext/include -I$(LLVM_LOC)/include -I/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include | #OPENPMP_LIBS=-lomp | #SHLIB_OPENMP_CFLAGS=-fopenmp | #SHLIB_OPENMP_CXXFLAGS=-fopenmp | #SHLIB_OPENMP_FCFLAGS=-fopenmp | #SHLIB_OPENMP_FFLAGS=-fopenmp | SHLIB_OPENMP_CFLAGS= | SHLIB_OPENMP_CXXFLAGS=
+finitization,0.2.0
+Rcpp,1.0.14
+cpu,Intel(R) Core(TM) i7-6820HQ CPU @ 2.70GHz

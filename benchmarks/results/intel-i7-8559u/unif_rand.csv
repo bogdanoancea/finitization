@@ -1,0 +1,6 @@
+machine,run,iters,ns_per_call
+intel-i7-8559u,1,2e+08,5.8334495
+intel-i7-8559u,2,2e+08,5.6870225
+intel-i7-8559u,3,2e+08,5.723603
+intel-i7-8559u,4,2e+08,5.4851685
+intel-i7-8559u,5,2e+08,5.411823

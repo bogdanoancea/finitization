@@ -1,0 +1,25 @@
+"family","what","mean","lo","hi","cpu","os","R","finitization","replicates"
+"Poisson","ms_parent",5.45519999999999,5.39365386626627,5.51674613373371,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Poisson","ms_sample.int",4.64928,4.62137283388798,4.67718716611202,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Poisson","ms_finitized",2.73064000000001,2.71946844358452,2.74181155641549,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Poisson","speedup_parent/finitized",1.99798462961018,1.97551022862221,2.02045903059816,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Poisson","speedup_sample.int/finitized",1.70278622255035,1.69296656189726,1.71260588320344,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Poisson","speedup_parent/sample.int",1.17339591317325,1.16174088565723,1.18505094068927,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","ms_parent",45.5564,45.3466713814317,45.7661286185683,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","ms_sample.int",9.31279999999997,9.27117787595204,9.3544221240479,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","ms_finitized",2.72528,2.70684377662194,2.74371622337807,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","speedup_parent/finitized",16.722750813993,16.6175071865635,16.8279944414225,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","speedup_sample.int/finitized",3.41883620677251,3.39377896351071,3.44389345003431,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"NegBin","speedup_parent/sample.int",4.89282882822332,4.86357778458427,4.92207987186237,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","ms_parent",13.7316,13.6574185876943,13.8057814123057,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","ms_sample.int",11.4396,11.398911390281,11.4802886097191,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","ms_finitized",2.72288000000001,2.70101974201137,2.74474025798865,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","speedup_parent/finitized",5.04636407166671,5.00312142422232,5.08960671911109,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","speedup_sample.int/finitized",4.20408173817423,4.17205745627529,4.23610602007318,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Binomial","speedup_parent/sample.int",1.20051425356756,1.19309364130214,1.20793486583298,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","ms_parent",7.6235999999999,7.56592359740309,7.6812764025967,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","ms_sample.int",4.13408000000002,4.1244026748596,4.14375732514043,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","ms_finitized",2.60971999999999,2.59225482637033,2.62718517362965,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","speedup_parent/finitized",2.92227503458841,2.89745799372885,2.94709207544796,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","speedup_sample.int/finitized",1.58473329106877,1.57660999197064,1.5928565901669,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50
+"Logarithmic","speedup_parent/sample.int",1.84407088722278,1.83099130148734,1.85715047295823,"Apple M5","Darwin 25.6.0","R version 4.6.1 (2026-06-24)","0.2.0",50

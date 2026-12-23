@@ -1,0 +1,77 @@
+machine,file,run_date,R,finitization
+apple-m1-max,block_factor_branching_clang.csv,2026-12-08,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,block_factor_branching_gcc.csv,2026-12-08,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,block_factor_package.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,branch_penalty.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,memory_access.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,rpois_xorshift.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,sampleint_ci.csv,2026-12-22,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,speedup_branching_alias.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,speedup_branching_alias_replicates.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,speedup_ci.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,std_poisson.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m1-max,unif_rand.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,block_factor_branching.csv,2026-12-09,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,block_factor_package.csv,2026-12-14,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,branch_penalty.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,memory_access.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,rpois_xorshift.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,sampleint_ci.csv,2026-12-22,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,speedup_branching_alias.csv,2026-12-14,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,speedup_branching_alias_replicates.csv,2026-12-14,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,speedup_package.csv,2026-12-14,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,speedup_package_replicates.csv,2026-12-14,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,std_poisson.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+apple-m5,unif_rand.csv,2026-12-11,R version 4.6.1 (2026-06-24),0.2.0
+intel-i7-1355u,block_factor_package.csv,2026-12-14,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,branch_penalty.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,memory_access.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,rpois_xorshift.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,speedup_branching_alias.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,speedup_branching_alias_replicates.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,speedup_package.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,speedup_package_replicates.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,std_poisson.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-1355u,unif_rand.csv,2026-12-11,R version 4.6.2 (2026-10-29 ucrt),0.2.0
+intel-i7-13700kf,block_factor_branching.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,block_factor_package.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,branch_penalty.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,memory_access.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,rpois_xorshift.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,speedup_branching_alias.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,speedup_branching_alias_replicates.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,speedup_package.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,speedup_package_replicates.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,std_poisson.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-13700kf,unif_rand.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-6820hq,block_factor_package.csv,2026-12-14,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,branch_penalty.csv,2026-12-11,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,memory_access.csv,2026-12-11,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,rpois_xorshift.csv,2026-12-11,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,speedup_branching_alias.csv,2026-12-14,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,speedup_branching_alias_replicates.csv,2026-12-14,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,speedup_package.csv,2026-12-14,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,speedup_package_replicates.csv,2026-12-14,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,std_poisson.csv,2026-12-11,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-6820hq,unif_rand.csv,2026-12-11,R version 4.0.2 (2020-06-22),0.2.0
+intel-i7-8559u,block_factor_package.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,branch_penalty.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,memory_access.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,rpois_xorshift.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,sampleint_ci.csv,2026-12-22,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,speedup_branching_alias.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,speedup_branching_alias_replicates.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,speedup_package.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,speedup_package_replicates.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,std_poisson.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i7-8559u,unif_rand.csv,2026-12-11,R version 4.5.2 (2025-10-31 ucrt),0.2.0
+intel-i9-9900k,block_factor_package.csv,2026-12-14,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,branch_penalty.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,memory_access.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,rpois_xorshift.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,speedup_branching_alias.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,speedup_branching_alias_replicates.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,speedup_package.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,speedup_package_replicates.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,std_poisson.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
+intel-i9-9900k,unif_rand.csv,2026-12-11,R version 4.3.3 (2024-02-29),0.2.0
