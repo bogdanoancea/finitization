@@ -192,7 +192,7 @@ double unif_only(int no) {
     GetRNGstate(); double s = 0; for (int i = 0; i < no; ++i) s += unif_rand(); PutRNGstate(); return s;
 }
 
-// Branchless variant of alias_un16, as in package version 0.2.0 after commit 3e76f1b:
+// Branchless variant of alias_un16, as in package version 0.2.0:
 // the result is read from a pair table indexed by the comparison,
 // pair[2j] = alias[j], pair[2j+1] = j, so x = pair[2j + (f < cutoff[j])]. Same draws as alias_un16.
 // [[Rcpp::export]]

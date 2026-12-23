@@ -3,7 +3,7 @@
 #include <vector>
 using namespace Rcpp;
 
-// Branchless alias sampler (as in the package since commit 3e76f1b) with block factor UN.
+// Branchless alias sampler (as in package version 0.2.0) with block factor UN.
 // The result is read from pair[2j + (f < cutoff[j])], pair[2j] = alias[j], pair[2j+1] = j.
 template <int UN>
 IntegerVector pair_unroll(int no, NumericVector cutoff_, IntegerVector alias_) {
